@@ -39,3 +39,4 @@ y sus 5 rutas (la API queda en **46 rutas**). Se agrega `views/js/pages/medicame
 y por *Compras*, con el modal «+ Agregar nuevo medicamento»). El modelo de la aplicación ya no incluye `OrdenReposicion` ni `DetalleOrdenReposicion`,
 pero **las tablas siguen en SQL Server** como historial (17 tablas, 28 FK; sin migración). En `comprasController` cada línea identifica el lote por
 medicamento, código y vencimiento: crea el lote o, si ya existe con el mismo vencimiento, le suma las unidades. Ver `docs/MEJORAS_V2_3.md`.
+También en 2.3: `models/fecha.js` fija la hora del negocio en Perú (America/Lima) para la aplicación y la vista; en la base, `dbo.fn_AhoraPeru()` alimenta los DEFAULT de fecha, procedimientos y vistas. El ticket de *Nueva venta* registra clientes (`nuevoClienteDialog` en `maestros.js`) y *Lotes y vencimientos* crea lotes con alta de medicamento.

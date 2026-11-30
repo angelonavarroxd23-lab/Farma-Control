@@ -7,10 +7,13 @@ Simplificación de compras e inventario. Detalle técnico, decisiones y límites
 3. **Stock mínimo:** el alta de lotes ya no lo pide; el lote toma **5** (valor predeterminado de la columna `Lote.stock_minimo`) y se ajusta en *Lotes y vencimientos › Editar*. Las alertas de stock bajo y de vencimiento no cambian.
 4. **«Costo unitario» → «Costo de compra unitario»** en el formulario, el detalle y el historial de compras. Solo cambia la denominación: el cálculo (subtotal = cantidad × costo) y la columna `costo_unitario` siguen iguales.
 5. **«+ Agregar nuevo medicamento»** al costado del selector de medicamento de la compra: abre un modal con los campos reales del medicamento, valida en el navegador y en el servidor (obligatorios, longitudes, SKU único, categoría y proveedor existentes), guarda en la base, cierra el modal, agrega el medicamento al selector y lo deja elegido sin perder lo ya escrito. Solo Administrador y Almacenero (permiso `catalogo:write`, comprobado también en el servidor).
+6. **«+ Nuevo lote»** en *Medicamentos y lotes › Lotes y vencimientos*: selector de medicamento con **«+ Agregar nuevo medicamento»** al costado; el medicamento creado queda seleccionado sin perder el código ni el vencimiento (con diálogos anidados, Esc cierra solo el de arriba).
+7. **«+ Nuevo cliente» en el ticket de *Nueva venta*** (Administrador y Cajero): valida DNI/RUC en el navegador y en el servidor; el cliente queda seleccionado y el carrito se conserva.
+8. **Hora de Perú (America/Lima, UTC−5)** en todo el sistema: fechas de ventas, compras, movimientos y auditoría, «hoy» (vencimientos, resumen) y el periodo de *Reportes de gestión*, aunque el servidor (Codespaces, contenedores: UTC) o el navegador estén en otra zona. En la aplicación, `models/fecha.js`; en SQL Server, la función `dbo.fn_AhoraPeru()` usada por los DEFAULT de fecha, los procedimientos y las vistas.
 
-**SQL Server:** sin cambios de esquema ni migración; una base 2.1/2.2 sirve tal cual. `OrdenReposicion` y `DetalleOrdenReposicion` se **conservan** como tablas históricas (no se borra información); la aplicación ya no las lee ni las escribe y la cuenta de mínimo privilegio tiene `DENY` de escritura sobre ellas.
+**SQL Server:** para la hora de Perú se agrega `dbo.fn_AhoraPeru()` y se cambian solo los DEFAULT de `fecha` (Compra, Venta, MovimientoStock, AuditoriaOperacion); `npm run db:setup` migra una base 2.1/2.2 sin tocar filas (probado con SQL-18). `OrdenReposicion` y `DetalleOrdenReposicion` se **conservan** como tablas históricas (no se borra información); la aplicación ya no las lee ni las escribe y la cuenta de mínimo privilegio tiene `DENY` de escritura sobre ellas.
 
-**Verificación 2.3:** 87 pruebas automatizadas — **87/87 aprobadas contra SQL Server 2022** en GitHub Actions ([ejecución 46352007088](https://github.com/angelonavarroxd23-lab/Farma-Control/actions/runs/46352007088), `docs/evidencias/pruebas_sqlserver_ci_v23.txt`) y 71 aprobadas + 16 omitidas en memoria; recorrido de interfaz con Chromium: 44/44 comprobaciones (`docs/evidencias/recorrido_ui_v23_capturas.txt`, capturas en `docs/capturas_v23/sistema/`).
+**Verificación 2.3:** 92 pruebas automatizadas — **92/92 aprobadas contra SQL Server 2022** en GitHub Actions ([ejecución 46354670929](https://github.com/angelonavarroxd23-lab/Farma-Control/actions/runs/46354670929), `docs/evidencias/pruebas_sqlserver_ci_v23.txt`) y 74 aprobadas + 18 omitidas en memoria; recorrido de interfaz con Chromium (servidor en UTC, navegador en Asia/Tokio): 55/55 comprobaciones (`docs/evidencias/recorrido_ui_v23_capturas.txt`, capturas en `docs/capturas_v23/sistema/`).
 
 **Versión 2.2 (apariencia y perfil):** menú en riel de iconos, caja con ticket, tipografía Fraunces + Inter, tablas en cuadrícula, animaciones, **Preferencias** con tema claro (predeterminado) u oscuro y eliminación de clientes sin historial (`DELETE /api/clientes/:id`, solo Administrador). Detalle en [`docs/APARIENCIA_V2_2.md`](docs/APARIENCIA_V2_2.md).
 
@@ -20,16 +23,16 @@ Arquitectura de tres capas: **vista** (SPA en JavaScript) → **API REST** (Node
 ## Observaciones subsanadas (revisión del avance, Grupo 3)
 Atendidas en el informe `docs/FarmaControl_Informe.docx` / `.pdf` (actualizado a la versión 2.3, 29-nov-2026). Las páginas corresponden al PDF.
 
-1. **Avance del informe hasta 5.7.1:** el informe se completó hasta 5.10, con conclusiones, referencias y anexos (págs. 30–105).
+1. **Avance del informe hasta 5.7.1:** el informe se completó hasta 5.10, con conclusiones, referencias y anexos (págs. 30–109).
 2. **Diagramas de la sección 5.6:** clases (págs. 30–33), secuencia (34–35), actividades (36), estados (36–37), modelo de datos (38–42), componentes (43) y despliegue (44).
 3. **Sustento técnico de los diagramas UML:** descripción de elementos, relaciones, responsabilidades y funcionamiento de cada diagrama (págs. 30–44).
 4. **Modelo de datos:** entidades, relaciones, claves y restricciones de integridad, con diccionario de las 17 tablas (5.6.5, págs. 38–42; diccionario e integridad en págs. 40–41).
-5. **Prototipos en 5.7.1:** pantallas P-01 a P-12 relacionadas con sus requisitos funcionales y casos de uso (págs. 48–60).
-6. **Trazabilidad ampliada:** requisito ↔ caso de uso ↔ diagramas ↔ tablas ↔ prototipo ↔ pruebas (págs. 22–23 y 60–61).
+5. **Prototipos en 5.7.1:** pantallas P-01 a P-14 relacionadas con sus requisitos funcionales y casos de uso (págs. 48–62).
+6. **Trazabilidad ampliada:** requisito ↔ caso de uso ↔ diagramas ↔ tablas ↔ prototipo ↔ pruebas (págs. 22–23 y 62–63).
 7. **Arquitectura implementada frente a propuesta:** entrega anterior con almacenamiento local, arquitectura implementada (SPA, API REST y SQL Server) y arquitectura propuesta para producción (5.6.8, págs. 45–46).
 8. **Criterio de participación al 100 %:** explicado en la portada (pág. 1).
-9. **Evidencias de validación:** escenarios, condiciones de ejecución y resultados (5.7.2, págs. 61–66; registro de evidencias en págs. 65–66; relación de las 87 pruebas en el Anexo 1, págs. 102–103).
-10. **Índices, figuras, referencias y numeración:** índices general, de tablas, de figuras y de anexos (págs. 2–7), referencias en APA 7 (pág. 101) y matriz de atención de observaciones (Anexo 2, pág. 104).
+9. **Evidencias de validación:** escenarios, condiciones de ejecución y resultados (5.7.2, págs. 63–68; registro de evidencias en págs. 67–68; relación de las 92 pruebas en el Anexo 1, págs. 106–107).
+10. **Índices, figuras, referencias y numeración:** índices general, de tablas, de figuras y de anexos (págs. 2–7), referencias en APA 7 (pág. 105) y matriz de atención de observaciones (Anexo 2, pág. 108).
 
 ## 🌐 Demostración en línea (GitHub Pages)
 **https://angelonavarroxd23-lab.github.io/desarrollo-de-software/** — usuario `admin@farmacontrol.local`, contraseña `Admin#2026Fc`.
@@ -59,8 +62,8 @@ GitHub Pages **no** sirve: solo publica archivos estáticos y FarmaControl neces
 > | **Versión 2.0**: base de datos (14 tablas, 19 FK, 3 procedimientos, 5 vistas, 0 disparadores) | Verificada con `npm run db:check` | `docs/evidencias/db_check_sqlserver.txt` |
 > | Interfaz web conectada a SQL Server | Recorrido automatizado con Edge: 18/18 pasos, contrastados con consultas a la base | `docs/evidencias/recorrido_ui_sqlserver.txt`, `docs/capturas_sqlserver/` |
 > | **Versión 2.2** contra **SQL Server 2022** (17 tablas, 28 FK) | Verificada en GitHub Actions (contenedor SQL Server 2022): **85/85 aprobadas**, 0 omitidas (24-nov-2026) | `docs/evidencias/pruebas_sqlserver_ci_v22.txt` |
-> | **Versión 2.3** contra **SQL Server 2022** (`db:setup` + `db:check` + `test:sqlserver`) | Verificada en GitHub Actions (contenedor SQL Server 2022): **87/87 aprobadas**, 0 omitidas; `db:check` sin fallos (30-nov-2026 UTC) | `docs/evidencias/pruebas_sqlserver_ci_v23.txt` |
-> | **Versión 2.3** en memoria + interfaz | 71 aprobadas, 16 de integración SQL omitidas; recorrido Chromium 44/44 (escritorio, móvil 390 px, tema oscuro, cuatro perfiles) | `docs/evidencias/pruebas_automatizadas_memoria.txt`, `docs/evidencias/recorrido_ui_v23_capturas.txt` |
+> | **Versión 2.3** contra **SQL Server 2022** (`db:setup` + `db:check` + `test:sqlserver`) | Verificada en GitHub Actions (contenedor SQL Server 2022, en UTC): **92/92 aprobadas**, 0 omitidas; `db:check` sin fallos, incluida la hora de Perú (30-nov-2026 UTC) | `docs/evidencias/pruebas_sqlserver_ci_v23.txt` |
+> | **Versión 2.3** en memoria + interfaz | 74 aprobadas, 18 de integración SQL omitidas; recorrido Chromium 55/55 (escritorio, móvil 390 px, tema oscuro, cuatro perfiles, hora de Perú) | `docs/evidencias/pruebas_automatizadas_memoria.txt`, `docs/evidencias/recorrido_ui_v23_capturas.txt` |
 >
 > **Conversión a MVC (9-nov-2026):** posterior a la verificación en SQL Server de la tabla anterior. Tras la conversión se comprobaron 51 pruebas en memoria; la ejecución contra SQL Server la hace el workflow de *Actions* (`pruebas-sqlserver`) y, en su PC, `npm run test:sqlserver`.
 >
@@ -103,7 +106,7 @@ FarmaControl/
 ├── lib/                Servicios transversales: auth/ (scrypt, JWT, permisos) y http/ (enrutador, utilidades)
 ├── app.js · server.js  Aplicación HTTP (autenticación, permisos, auditoría) y punto de entrada
 ├── scripts/            db:setup, db:check, db:reset, lanzador de pruebas, modo memoria
-├── tests/              87 pruebas automatizadas (71 de API + 16 de integración con SQL Server)
+├── tests/              92 pruebas automatizadas (74 de API + 18 de integración con SQL Server)
 ├── database/           FarmaControl_Database.sql · _UsuarioAplicacion.sql · _Reset.sql
 ├── docs/               Informe, manual, arquitectura (incl. ARQUITECTURA_MVC.md), evidencias, capturas, diagramas
 ├── original/           Recursos de la entrega anterior, conservados sin modificar
@@ -156,12 +159,12 @@ En la base solo se guardan hashes scrypt. **Cambie estas contraseñas antes de c
 
 ## 8. Pruebas
 ```
-npm run test:sqlserver      # 87 pruebas contra SQL Server (71 de API + 16 de integración SQL-01…SQL-16), en serie
-npm test                    # 71 pruebas con el controlador en memoria (16 de integración omitidas)
+npm run test:sqlserver      # 92 pruebas contra SQL Server (74 de API + 18 de integración SQL-01…SQL-18), en serie
+npm test                    # 74 pruebas con el controlador en memoria (18 de integración omitidas)
 ```
 Se ejecutan en serie (`--test-concurrency=1`) porque comparten la base. `test:sqlserver` crea datos con códigos únicos y es repetible,
 pero **modifica la base configurada**; úselo solo en desarrollo. Resultado real (9-nov-2026, SQL Server 2022 Evaluation, Node v24.22.0):
-62 aprobadas, 0 fallidas, 0 omitidas en la versión 2.0 (`docs/evidencias/pruebas_automatizadas_sqlserver.txt`). En GitHub Actions (contenedor SQL Server 2022): versión 2.2, 85/85; versión 2.3, **87/87** (`docs/evidencias/pruebas_sqlserver_ci_v22.txt` y `_v23.txt`).
+62 aprobadas, 0 fallidas, 0 omitidas en la versión 2.0 (`docs/evidencias/pruebas_automatizadas_sqlserver.txt`). En GitHub Actions (contenedor SQL Server 2022): versión 2.2, 85/85; versión 2.3, **92/92** (`docs/evidencias/pruebas_sqlserver_ci_v22.txt` y `_v23.txt`).
 
 ## 9. Reglas de negocio garantizadas
 Venta ≤ stock disponible; no se venden lotes vencidos; compras suman y ventas restan; anulación repone el stock una sola vez
