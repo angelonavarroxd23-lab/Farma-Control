@@ -1,86 +1,88 @@
-﻿ID,Prueba,ms (memoria),Estado (memoria),"Estado (SQL Server, v2.0)"
-AUT-01,inicio de sesión válido devuelve token y no expone el hash,107.842473,Aprobado,Aprobado
-AUT-02,contraseña incorrecta devuelve 401 con mensaje genérico,26.865624,Aprobado,Aprobado
-AUT-03,usuario inexistente recibe el mismo mensaje que contraseña errónea,26.119386,Aprobado,Aprobado
-AUT-04,una ruta protegida sin token responde 401,2.176168,Aprobado,Aprobado
-AUT-05,un token manipulado es rechazado,29.525425,Aprobado,Aprobado
-AUT-06,tras cinco intentos fallidos se bloquea el acceso temporalmente (429),127.830005,Aprobado,Aprobado
-AUT-07,matriz de permisos: operaciones fuera del perfil devuelven 403,93.347529,Aprobado,Aprobado
-AUT-08,el administrador gestiona usuarios; la lista no expone hashes,1.718848,Aprobado,Aprobado
-AUT-09,"alta de usuario: política de contraseña, correo único y desactivación inmediata",105.427034,Aprobado,Aprobado
-AUT-10,no se puede desactivar el propio perfil ni al último administrador,1.912961,Aprobado,Aprobado
-AUT-11,cambio de contraseña propio exige la actual y la política,48.988941,Aprobado,Aprobado
-AUT-12,respuestas con cabeceras de seguridad y rutas inexistentes/métodos erróneos,3.988186,Aprobado,Aprobado
-AUT-13,cuerpos inválidos: JSON roto y tipo de contenido erróneo,3.140706,Aprobado,Aprobado
-CLI-01,registrar cliente con DNI válido y recuperarlo por búsqueda,114.005248,Aprobado,Aprobado
-CLI-02,"rechaza DNI de 7 dígitos, RUC de 10 y documentos con letras",7.04547,Aprobado,Aprobado
-CLI-03,rechaza documento duplicado (409) y permite el mismo número con otro tipo,5.445916,Aprobado,Aprobado
-CLI-04,modificar cliente conserva la validación,5.960733,Aprobado,Aprobado
-CLI-06,el administrador elimina un cliente sin historial; el cajero no puede (403),39.3974,Aprobado,No ejecutada
-CLI-07,no se elimina un cliente con ventas o recetas (409) y sus datos siguen intactos,9.730068,Aprobado,No ejecutada
-CLI-05,las entradas con comillas e instrucciones SQL se tratan como texto (sin inyección),5.721181,Aprobado,Aprobado
-MED-01,crear categoría y medicamento; SKU único; precio no negativo,40.580169,Aprobado,Aprobado
-MED-02,"modificar medicamento, consultar por nombre/SKU/categoría y detalle con lotes",8.560649,Aprobado,Aprobado
-MED-03,una categoría con medicamentos no puede eliminarse (integridad referencial),5.312291,Aprobado,Aprobado
-LOT-01,un lote nuevo inicia en cero y no acepta fijar stock ni fechas vencidas,4.186092,Aprobado,Aprobado
-LOT-02,código de lote duplicado para el mismo medicamento → 409; stock no editable por PATCH,6.493471,Aprobado,Aprobado
-REC-01,registrar receta; fechas coherentes; número único; almacenero sin permiso; cajero registra pero no modifica,32.352826,Aprobado,Aprobado
-COM-01,"una compra incrementa el stock, calcula el total y registra ENTRADA_COMPRA con trazabilidad",177.858468,Aprobado,Aprobado
-COM-02,una compra con varios lotes actualiza cada uno,14.688209,Aprobado,Aprobado
-COM-03,documento repetido del mismo proveedor se rechaza sin alterar el stock,10.675203,Aprobado,Aprobado
-COM-04,"validaciones: cantidad cero, costo negativo, lotes repetidos o inexistentes, proveedor inactivo",17.1395,Aprobado,Aprobado
-COM-05,no se ingresa stock a un lote vencido,8.245589,Aprobado,Aprobado
-VEN-01,"una venta descuenta stock, usa el precio del catálogo y numera la boleta",48.403196,Aprobado,Aprobado
-VEN-02,una venta no puede superar las existencias y no deja rastro (atomicidad),12.865233,Aprobado,Aprobado
-VEN-03,una venta con dos lotes donde uno falla revierte todo,15.346224,Aprobado,Aprobado
-VEN-04,no se venden lotes vencidos,11.796252,Aprobado,Aprobado
-VEN-05,"cantidades inválidas, lote repetido y lote inexistente",16.155977,Aprobado,Aprobado
-VEN-06,un medicamento inactivo no puede venderse,12.701749,Aprobado,Aprobado
-VEN-07,"medicamentos con receta: exige receta vigente, válida y del mismo cliente",62.642571,Aprobado,Aprobado
-VEN-08,la factura exige un cliente con RUC,18.105657,Aprobado,Aprobado
-ANU-01,anular repone el stock una sola vez y conserva el historial,17.150544,Aprobado,Aprobado
-ANU-02,la anulación exige motivo y la venta debe existir,3.078714,Aprobado,Aprobado
-CON-01,dos ventas simultáneas sobre las últimas unidades: solo una prospera y el stock nunca es negativo,13.445213,Aprobado,Aprobado
-CON-02,dos anulaciones simultáneas de la misma venta: se repone una sola vez,15.218355,Aprobado,Aprobado
-TRZ-01,el stock de cada lote coincide con entradas + reversos − salidas del historial,16.968083,Aprobado,Aprobado
-PER-01,los datos son visibles desde una segunda instancia del servidor sobre la misma base (persistencia),38.016052,Aprobado,Aprobado
-ALE-01,"las alertas reflejan el estado real: agotado, stock bajo, por vencer y vencido",226.187395,Aprobado,Aprobado
-ALE-02,una venta que agota o baja el stock actualiza la alerta; una compra la retira,53.682999,Aprobado,Aprobado
-ALE-03,el conteo de alertas coincide con la lista,1.376346,Aprobado,Aprobado
-REP-01,el reporte excluye ventas anuladas y calcula ticket promedio y unidades,51.195735,Aprobado,Aprobado
-REP-02,un periodo invertido o mal formado se rechaza,2.306217,Aprobado,Aprobado
-REP-03,"exportación CSV: tipo de contenido, BOM y neutralización de fórmulas",13.570927,Aprobado,Aprobado
-AUD-01,la auditoría registra accesos y operaciones y solo la consulta el administrador,47.19423,Aprobado,Aprobado
-PAN-01,"el panel de resumen incluye alertas y, según el perfil, las ventas del día",2.536058,Aprobado,Aprobado
-SQL-01,"la API trabaja sobre SQL Server real (motor, base y usuario)",0.725681,Omitida,Aprobado
-SQL-02,"una compra deja Compra, DetalleCompra, MovimientoStock, Lote y Auditoría guardados en la base",0.122946,Omitida,Aprobado
-SQL-03,una venta descuenta el stock en la base y registra SALIDA_VENTA,0.061864,Omitida,Aprobado
-SQL-04,"la anulación repone el stock una sola vez y guarda motivo, usuario y reverso",0.057946,Omitida,Aprobado
-SQL-05,el índice único filtrado de la base impide duplicar un movimiento,0.070193,Omitida,Aprobado
-SQL-06,la restricción CHECK de la base impide stock negativo,0.094206,Omitida,Aprobado
-SQL-07,sp_AnularVenta invocado directamente rechaza la segunda anulación sin alterar el stock,0.098605,Omitida,Aprobado
-SQL-08,integridad global: stock = suma de movimientos y sin movimientos duplicados,0.134246,Omitida,Aprobado
-SQL-09,"contraseñas: solo hashes scrypt en la base, nunca texto plano",0.196835,Omitida,Aprobado
-SQL-10,vistas de reporte responden con datos reales,0.152885,Omitida,Aprobado
-SQL-11,"sin conmutación silenciosa: si SQL Server no está disponible, el servidor no arranca",0.041265,Omitida,Aprobado
-SQL-12,el detalle de la receta queda en dbo.DetalleReceta y la base impide duplicados y cantidades no positivas,0.031842,Omitida,No ejecutada
-SQL-13,"la compra con lote nuevo guarda el lote, su proveedor y el movimiento de entrada en la base",0.02616,Omitida,No ejecutada
-SQL-14,"la orden de reposición se guarda, pasa a RECIBIDA con su compra y la base impide RECIBIDA sin compra",0.025152,Omitida,No ejecutada
-SQL-15,el modelo físico tiene 17 tablas y 28 claves foráneas,0.0252,Omitida,No ejecutada
-REC-02,la receta se registra con su detalle y muestra saldo pendiente por medicamento,215.817245,Aprobado,No ejecutada
-REC-03,"detalle inválido: cantidad no positiva, medicamento inexistente o repetido → 400 y no se guarda la receta",22.796841,Aprobado,No ejecutada
-REC-04,una receta sin detalle (registro antiguo) sigue aceptándose,6.023215,Aprobado,No ejecutada
-VEN-09,la venta respeta el detalle: medicamento no prescrito y exceso de saldo se rechazan sin tocar el stock,76.687906,Aprobado,No ejecutada
-VEN-10,anular la venta devuelve el saldo a la receta; los productos sin receta no consumen saldo,25.78575,Aprobado,No ejecutada
-VEN-11,"con receta de detalle, la receta de otro cliente o sin receta se sigue rechazando",12.739661,Aprobado,No ejecutada
-VEN-12,una receta sin detalle conserva la regla anterior (basta que esté vigente y sea del cliente),11.78272,Aprobado,No ejecutada
-FEF-01,los lotes vendibles salen ordenados por vencimiento y se sugiere el que vence primero,26.337975,Aprobado,No ejecutada
-COM-09,"la compra crea el lote nuevo, le ingresa las unidades y registra su proveedor",9.571621,Aprobado,No ejecutada
-COM-10,una compra puede mezclar lotes existentes y nuevos; el proveedor del lote existente se actualiza,10.891641,Aprobado,No ejecutada
-COM-06,"lote nuevo inválido (vencido, repetido, medicamento inexistente) → rechazo y sin lotes huérfanos",13.394289,Aprobado,No ejecutada
-COM-07,si la compra falla (documento repetido) el lote nuevo creado en la operación se elimina,9.650084,Aprobado,No ejecutada
-COM-08,el proveedor se puede crear y asignar como habitual del medicamento,5.486536,Aprobado,No ejecutada
-ORD-01,sugerencias: aparecen los medicamentos agotados o bajo mínimo y no los abastecidos; proveedor habitual,25.776765,Aprobado,No ejecutada
-ORD-02,"crear, listar y consultar una orden; validaciones y permisos",13.255806,Aprobado,No ejecutada
-ORD-03,al registrar la compra asociada la orden pasa a RECIBIDA con su compra; no se reutiliza ni se anula,19.535438,Aprobado,No ejecutada
-ORD-04,anular una orden pendiente; una orden anulada no se puede recibir,12.247621,Aprobado,No ejecutada
+﻿ID,Prueba,ms (memoria),"Estado (memoria, v2.3)","Estado (SQL Server 2022, v2.3, GitHub Actions)"
+AUT-01,inicio de sesión válido devuelve token y no expone el hash,185.900362,Aprobado,Aprobado
+AUT-02,contraseña incorrecta devuelve 401 con mensaje genérico,42.904998,Aprobado,Aprobado
+AUT-03,usuario inexistente recibe el mismo mensaje que contraseña errónea,41.696986,Aprobado,Aprobado
+AUT-04,una ruta protegida sin token responde 401,3.712278,Aprobado,Aprobado
+AUT-05,un token manipulado es rechazado,46.917782,Aprobado,Aprobado
+AUT-06,tras cinco intentos fallidos se bloquea el acceso temporalmente (429),242.864399,Aprobado,Aprobado
+AUT-07,matriz de permisos: operaciones fuera del perfil devuelven 403,179.439578,Aprobado,Aprobado
+AUT-08,el administrador gestiona usuarios; la lista no expone hashes,2.238874,Aprobado,Aprobado
+AUT-09,"alta de usuario: política de contraseña, correo único y desactivación inmediata",220.057712,Aprobado,Aprobado
+AUT-10,no se puede desactivar el propio perfil ni al último administrador,4.045428,Aprobado,Aprobado
+AUT-11,cambio de contraseña propio exige la actual y la política,108.042074,Aprobado,Aprobado
+AUT-12,respuestas con cabeceras de seguridad y rutas inexistentes/métodos erróneos,6.904624,Aprobado,Aprobado
+AUT-13,cuerpos inválidos: JSON roto y tipo de contenido erróneo,5.246308,Aprobado,Aprobado
+CLI-01,registrar cliente con DNI válido y recuperarlo por búsqueda,165.867288,Aprobado,Aprobado
+CLI-02,"rechaza DNI de 7 dígitos, RUC de 10 y documentos con letras",8.527065,Aprobado,Aprobado
+CLI-03,rechaza documento duplicado (409) y permite el mismo número con otro tipo,6.995023,Aprobado,Aprobado
+CLI-04,modificar cliente conserva la validación,8.554282,Aprobado,Aprobado
+CLI-06,el administrador elimina un cliente sin historial; el cajero no puede (403),52.555395,Aprobado,Aprobado
+CLI-07,no se elimina un cliente con ventas o recetas (409) y sus datos siguen intactos,7.583853,Aprobado,Aprobado
+CLI-05,las entradas con comillas e instrucciones SQL se tratan como texto (sin inyección),4.382997,Aprobado,Aprobado
+MED-01,crear categoría y medicamento; SKU único; precio no negativo,50.373264,Aprobado,Aprobado
+MED-02,"modificar medicamento, consultar por nombre/SKU/categoría y detalle con lotes",10.268784,Aprobado,Aprobado
+MED-03,una categoría con medicamentos no puede eliminarse (integridad referencial),4.162783,Aprobado,Aprobado
+LOT-01,un lote nuevo inicia en cero y no acepta fijar stock ni fechas vencidas,7.632367,Aprobado,Aprobado
+LOT-02,código de lote duplicado para el mismo medicamento → 409; stock no editable por PATCH,7.65588,Aprobado,Aprobado
+REC-01,registrar receta; fechas coherentes; número único; almacenero sin permiso; cajero registra pero no modifica,50.966587,Aprobado,Aprobado
+COM-01,"una compra incrementa el stock, calcula el total y registra ENTRADA_COMPRA con trazabilidad",276.065814,Aprobado,Aprobado
+COM-02,una compra con varios lotes actualiza cada uno,18.629456,Aprobado,Aprobado
+COM-03,documento repetido del mismo proveedor se rechaza sin alterar el stock,16.820315,Aprobado,Aprobado
+COM-04,"validaciones: cantidad cero, costo negativo, lotes repetidos o inexistentes, proveedor inactivo",16.285918,Aprobado,Aprobado
+COM-05,no se ingresa stock a un lote vencido,7.781262,Aprobado,Aprobado
+VEN-01,"una venta descuenta stock, usa el precio del catálogo y numera la boleta",55.967649,Aprobado,Aprobado
+VEN-02,una venta no puede superar las existencias y no deja rastro (atomicidad),12.867688,Aprobado,Aprobado
+VEN-03,una venta con dos lotes donde uno falla revierte todo,14.369328,Aprobado,Aprobado
+VEN-04,no se venden lotes vencidos,12.68637,Aprobado,Aprobado
+VEN-05,"cantidades inválidas, lote repetido y lote inexistente",15.226451,Aprobado,Aprobado
+VEN-06,un medicamento inactivo no puede venderse,10.917058,Aprobado,Aprobado
+VEN-07,"medicamentos con receta: exige receta vigente, válida y del mismo cliente",71.130096,Aprobado,Aprobado
+VEN-08,la factura exige un cliente con RUC,9.09733,Aprobado,Aprobado
+ANU-01,anular repone el stock una sola vez y conserva el historial,12.843585,Aprobado,Aprobado
+ANU-02,la anulación exige motivo y la venta debe existir,2.253646,Aprobado,Aprobado
+CON-01,dos ventas simultáneas sobre las últimas unidades: solo una prospera y el stock nunca es negativo,11.33679,Aprobado,Aprobado
+CON-02,dos anulaciones simultáneas de la misma venta: se repone una sola vez,15.276631,Aprobado,Aprobado
+TRZ-01,el stock de cada lote coincide con entradas + reversos − salidas del historial,11.482277,Aprobado,Aprobado
+PER-01,los datos son visibles desde una segunda instancia del servidor sobre la misma base (persistencia),45.446859,Aprobado,Aprobado
+ALE-01,"las alertas reflejan el estado real: agotado, stock bajo, por vencer y vencido",256.647715,Aprobado,Aprobado
+ALE-02,una venta que agota o baja el stock actualiza la alerta; una compra la retira,61.79579,Aprobado,Aprobado
+ALE-03,el conteo de alertas coincide con la lista,1.399375,Aprobado,Aprobado
+REP-01,el reporte excluye ventas anuladas y calcula ticket promedio y unidades,55.092458,Aprobado,Aprobado
+REP-02,un periodo invertido o mal formado se rechaza,2.131612,Aprobado,Aprobado
+REP-03,"exportación CSV: tipo de contenido, BOM y neutralización de fórmulas",14.603617,Aprobado,Aprobado
+AUD-01,la auditoría registra accesos y operaciones y solo la consulta el administrador,52.013505,Aprobado,Aprobado
+PAN-01,"el panel de resumen incluye alertas y, según el perfil, las ventas del día",2.425243,Aprobado,Aprobado
+SQL-01,"la API trabaja sobre SQL Server real (motor, base y usuario)",0.962091,Omitida,Aprobado
+SQL-02,"una compra deja Compra, DetalleCompra, MovimientoStock, Lote y Auditoría guardados en la base",0.22222,Omitida,Aprobado
+SQL-03,una venta descuenta el stock en la base y registra SALIDA_VENTA,0.092631,Omitida,Aprobado
+SQL-04,"la anulación repone el stock una sola vez y guarda motivo, usuario y reverso",0.087418,Omitida,Aprobado
+SQL-05,el índice único filtrado de la base impide duplicar un movimiento,0.096277,Omitida,Aprobado
+SQL-06,la restricción CHECK de la base impide stock negativo,0.091162,Omitida,Aprobado
+SQL-07,sp_AnularVenta invocado directamente rechaza la segunda anulación sin alterar el stock,0.133674,Omitida,Aprobado
+SQL-08,integridad global: stock = suma de movimientos y sin movimientos duplicados,0.244868,Omitida,Aprobado
+SQL-09,"contraseñas: solo hashes scrypt en la base, nunca texto plano",0.258768,Omitida,Aprobado
+SQL-10,vistas de reporte responden con datos reales,0.237378,Omitida,Aprobado
+SQL-11,"sin conmutación silenciosa: si SQL Server no está disponible, el servidor no arranca",0.073616,Omitida,Aprobado
+SQL-12,el detalle de la receta queda en dbo.DetalleReceta y la base impide duplicados y cantidades no positivas,0.088925,Omitida,Aprobado
+SQL-13,"la compra con lote nuevo guarda el lote, su proveedor y el movimiento de entrada en la base",0.058317,Omitida,Aprobado
+SQL-14,la compra se registra sin orden de reposición; las tablas históricas se conservan y la aplicación no escribe en ellas,0.050932,Omitida,Aprobado
+SQL-15,el modelo físico tiene 17 tablas y 28 claves foráneas,0.042356,Omitida,Aprobado
+SQL-16,lote sin stock mínimo en el alta (queda 5) y compra que reutiliza un lote registrado con el mismo código y vencimiento,0.041208,Omitida,Aprobado
+REC-02,la receta se registra con su detalle y muestra saldo pendiente por medicamento,246.990717,Aprobado,Aprobado
+REC-03,"detalle inválido: cantidad no positiva, medicamento inexistente o repetido → 400 y no se guarda la receta",14.223511,Aprobado,Aprobado
+REC-04,una receta sin detalle (registro antiguo) sigue aceptándose,5.611792,Aprobado,Aprobado
+VEN-09,la venta respeta el detalle: medicamento no prescrito y exceso de saldo se rechazan sin tocar el stock,71.123596,Aprobado,Aprobado
+VEN-10,anular la venta devuelve el saldo a la receta; los productos sin receta no consumen saldo,20.152152,Aprobado,Aprobado
+VEN-11,"con receta de detalle, la receta de otro cliente o sin receta se sigue rechazando",11.356515,Aprobado,Aprobado
+VEN-12,una receta sin detalle conserva la regla anterior (basta que esté vigente y sea del cliente),10.353838,Aprobado,Aprobado
+FEF-01,los lotes vendibles salen ordenados por vencimiento y se sugiere el que vence primero,22.714974,Aprobado,Aprobado
+COM-09,"la compra crea el lote nuevo, le ingresa las unidades y registra su proveedor",7.740688,Aprobado,Aprobado
+COM-10,una compra puede mezclar lotes existentes y nuevos; el proveedor del lote existente se actualiza,10.430915,Aprobado,Aprobado
+COM-06,"lote nuevo inválido (vencido, repetido, medicamento inexistente) → rechazo y sin lotes huérfanos",12.682339,Aprobado,Aprobado
+COM-07,si la compra falla (documento repetido) el lote nuevo creado en la operación se elimina,9.712983,Aprobado,Aprobado
+COM-08,el proveedor se puede crear y asignar como habitual del medicamento,5.949385,Aprobado,Aprobado
+COM-11,la compra no depende de órdenes de reposición y las rutas de reposición ya no existen (404),16.067487,Aprobado,Aprobado
+COM-12,"el lote nuevo se crea sin indicar stock mínimo: toma 5, la alerta de stock bajo lo usa y se puede editar",14.269688,Aprobado,Aprobado
+COM-13,un lote ya registrado con el mismo código y vencimiento recibe las unidades; con otro vencimiento → 409 sin cambios,7.963852,Aprobado,Aprobado
+COM-14,subtotal y total = cantidad × costo de compra unitario; el historial y el detalle lo conservan,6.686859,Aprobado,Aprobado
+MED-04,"alta de medicamento desde la compra: validaciones, duplicado, referencias inexistentes y permisos; se usa enseguida en un lote",11.890455,Aprobado,Aprobado

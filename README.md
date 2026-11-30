@@ -1,25 +1,35 @@
-# FarmaControl 2.2 — Sistema de gestión de ventas de farmacia
+# FarmaControl 2.3 — Sistema de gestión de ventas de farmacia
 
-> **Novedad 2.2 (apariencia):** menú en riel de iconos, caja con ticket impreso, tipografía Fraunces + Inter, tablas en cuadrícula, animaciones y **Preferencias** con tema claro (predeterminado) u oscuro. Detalle en [`docs/APARIENCIA_V2_2.md`](docs/APARIENCIA_V2_2.md).
->
-> **Clientes:** el Administrador puede **eliminar** clientes (`DELETE /api/clientes/:id`, permiso `clientes:delete`). Solo se eliminan los que no tienen ventas ni recetas; si tienen historial, el sistema lo rechaza (409) para conservar la trazabilidad. Pruebas CLI-06 y CLI-07 (en memoria: 85 pruebas, 70 aprobadas, 15 omitidas de SQL Server).
+## Novedades de la versión 2.3 (29-nov-2026)
+Simplificación de compras e inventario. Detalle técnico, decisiones y límites en [`docs/MEJORAS_V2_3.md`](docs/MEJORAS_V2_3.md).
+1. **Compras más simples:** el formulario ya no tiene el botón «Lote existente», el campo «Orden de reposición» ni el campo «Stock mínimo (umbral de alerta)». En cada línea se elige el medicamento y se indican el código y el vencimiento del lote. Si ese medicamento ya tiene un lote con el mismo código y vencimiento (por ejemplo, creado en *Medicamentos y lotes*), las unidades se suman a ese lote; si el código coincide pero la fecha no, la compra se rechaza (409) sin cambios.
+2. **Módulo Reposición retirado** por completo: pantalla, opción del menú, permisos `reposicion:*`, controlador y rutas `/api/reposicion/sugerencias` y `/api/ordenes` (ahora responden 404). Ninguna compra depende de una orden.
+3. **Stock mínimo:** el alta de lotes ya no lo pide; el lote toma **5** (valor predeterminado de la columna `Lote.stock_minimo`) y se ajusta en *Lotes y vencimientos › Editar*. Las alertas de stock bajo y de vencimiento no cambian.
+4. **«Costo unitario» → «Costo de compra unitario»** en el formulario, el detalle y el historial de compras. Solo cambia la denominación: el cálculo (subtotal = cantidad × costo) y la columna `costo_unitario` siguen iguales.
+5. **«+ Agregar nuevo medicamento»** al costado del selector de medicamento de la compra: abre un modal con los campos reales del medicamento, valida en el navegador y en el servidor (obligatorios, longitudes, SKU único, categoría y proveedor existentes), guarda en la base, cierra el modal, agrega el medicamento al selector y lo deja elegido sin perder lo ya escrito. Solo Administrador y Almacenero (permiso `catalogo:write`, comprobado también en el servidor).
+
+**SQL Server:** sin cambios de esquema ni migración; una base 2.1/2.2 sirve tal cual. `OrdenReposicion` y `DetalleOrdenReposicion` se **conservan** como tablas históricas (no se borra información); la aplicación ya no las lee ni las escribe y la cuenta de mínimo privilegio tiene `DENY` de escritura sobre ellas.
+
+**Verificación 2.3:** 87 pruebas automatizadas — **87/87 aprobadas contra SQL Server 2022** en GitHub Actions ([ejecución 46352007088](https://github.com/angelonavarroxd23-lab/Farma-Control/actions/runs/46352007088), `docs/evidencias/pruebas_sqlserver_ci_v23.txt`) y 71 aprobadas + 16 omitidas en memoria; recorrido de interfaz con Chromium: 44/44 comprobaciones (`docs/evidencias/recorrido_ui_v23_capturas.txt`, capturas en `docs/capturas_v23/sistema/`).
+
+**Versión 2.2 (apariencia y perfil):** menú en riel de iconos, caja con ticket, tipografía Fraunces + Inter, tablas en cuadrícula, animaciones, **Preferencias** con tema claro (predeterminado) u oscuro y eliminación de clientes sin historial (`DELETE /api/clientes/:id`, solo Administrador). Detalle en [`docs/APARIENCIA_V2_2.md`](docs/APARIENCIA_V2_2.md).
 
 Proyecto académico (UPN · Diseño y Arquitectura de Software · 2026-2). Todos los datos son ficticios.
 Arquitectura de tres capas: **vista** (SPA en JavaScript) → **API REST** (Node.js) → **SQL Server**.
 
 ## Observaciones subsanadas (revisión del avance, Grupo 3)
-Atendidas en el informe `docs/FarmaControl_Informe.docx` / `.pdf` (versión 2.2, 23-nov-2026). Las páginas corresponden al PDF.
+Atendidas en el informe `docs/FarmaControl_Informe.docx` / `.pdf` (actualizado a la versión 2.3, 29-nov-2026). Las páginas corresponden al PDF.
 
-1. **Avance del informe hasta 5.7.1:** el informe se completó hasta 5.10, con conclusiones, referencias y anexos (5.6 a 5.7.1 en págs. 30–60).
-2. **Diagramas de la sección 5.6:** clases (págs. 30–33), secuencia (34–35), actividades (36), estados (37–38), modelo de datos (38–42), componentes (43) y despliegue (44–45).
-3. **Sustento técnico de los diagramas UML:** descripción de elementos, relaciones, responsabilidades y funcionamiento de cada diagrama (págs. 32–33, 35, 36, 38, 41, 43 y 45).
-4. **Modelo de datos:** entidades, relaciones, claves y restricciones de integridad, con diccionario de las 17 tablas (5.6.5, págs. 38–42).
+1. **Avance del informe hasta 5.7.1:** el informe se completó hasta 5.10, con conclusiones, referencias y anexos (págs. 30–105).
+2. **Diagramas de la sección 5.6:** clases (págs. 30–33), secuencia (34–35), actividades (36), estados (36–37), modelo de datos (38–42), componentes (43) y despliegue (44).
+3. **Sustento técnico de los diagramas UML:** descripción de elementos, relaciones, responsabilidades y funcionamiento de cada diagrama (págs. 30–44).
+4. **Modelo de datos:** entidades, relaciones, claves y restricciones de integridad, con diccionario de las 17 tablas (5.6.5, págs. 38–42; diccionario e integridad en págs. 40–41).
 5. **Prototipos en 5.7.1:** pantallas P-01 a P-12 relacionadas con sus requisitos funcionales y casos de uso (págs. 48–60).
 6. **Trazabilidad ampliada:** requisito ↔ caso de uso ↔ diagramas ↔ tablas ↔ prototipo ↔ pruebas (págs. 22–23 y 60–61).
 7. **Arquitectura implementada frente a propuesta:** entrega anterior con almacenamiento local, arquitectura implementada (SPA, API REST y SQL Server) y arquitectura propuesta para producción (5.6.8, págs. 45–46).
 8. **Criterio de participación al 100 %:** explicado en la portada (pág. 1).
-9. **Evidencias de validación:** escenarios, condiciones de ejecución y resultados (5.7.2, págs. 61–65; registro de evidencias en págs. 64–65; relación de las 85 pruebas en el Anexo 1, págs. 100–102).
-10. **Índices, figuras, referencias y numeración:** índices general, de tablas, de figuras y de anexos (págs. 2–7), referencias en APA 7 (pág. 99) y matriz de atención de observaciones (Anexo 2, pág. 102).
+9. **Evidencias de validación:** escenarios, condiciones de ejecución y resultados (5.7.2, págs. 61–66; registro de evidencias en págs. 65–66; relación de las 87 pruebas en el Anexo 1, págs. 102–103).
+10. **Índices, figuras, referencias y numeración:** índices general, de tablas, de figuras y de anexos (págs. 2–7), referencias en APA 7 (pág. 101) y matriz de atención de observaciones (Anexo 2, pág. 104).
 
 ## 🌐 Demostración en línea (GitHub Pages)
 **https://angelonavarroxd23-lab.github.io/desarrollo-de-software/** — usuario `admin@farmacontrol.local`, contraseña `Admin#2026Fc`.
@@ -48,39 +58,24 @@ GitHub Pages **no** sirve: solo publica archivos estáticos y FarmaControl neces
 > | **Versión 2.0** (antes de las mejoras 2.1): API + reglas contra **SQL Server 2022** | Verificado: **62/62 pruebas aprobadas** (51 de API + 11 de integración que consultan las tablas) | `docs/evidencias/pruebas_automatizadas_sqlserver.txt` |
 > | **Versión 2.0**: base de datos (14 tablas, 19 FK, 3 procedimientos, 5 vistas, 0 disparadores) | Verificada con `npm run db:check` | `docs/evidencias/db_check_sqlserver.txt` |
 > | Interfaz web conectada a SQL Server | Recorrido automatizado con Edge: 18/18 pasos, contrastados con consultas a la base | `docs/evidencias/recorrido_ui_sqlserver.txt`, `docs/capturas_sqlserver/` |
-> | **Versiones 2.1 y 2.2** (receta, lote, proveedor, reposición; apariencia, perfil, preferencias y eliminación de clientes): controlador en memoria + demostración de GitHub Pages | **70 pruebas de API aprobadas**, 15 de integración SQL omitidas (no se ejecutaron); recorrido de interfaz automatizado en memoria (2.2: 16/16) | `docs/evidencias/pruebas_automatizadas_memoria.txt`, `docs/evidencias/recorrido_ui_v22_capturas.txt` |
-> | **Versiones 2.1 y 2.2** contra **SQL Server** (17 tablas, 28 FK, `SQL-12…SQL-15`, `CLI-06`, `CLI-07`) | **NO verificadas todavía.** Se verifican con `npm run db:setup`, `npm run db:check` y `npm run test:sqlserver` (85 pruebas esperadas) o con el workflow de *Actions* | — |
+> | **Versión 2.2** contra **SQL Server 2022** (17 tablas, 28 FK) | Verificada en GitHub Actions (contenedor SQL Server 2022): **85/85 aprobadas**, 0 omitidas (24-nov-2026) | `docs/evidencias/pruebas_sqlserver_ci_v22.txt` |
+> | **Versión 2.3** contra **SQL Server 2022** (`db:setup` + `db:check` + `test:sqlserver`) | Verificada en GitHub Actions (contenedor SQL Server 2022): **87/87 aprobadas**, 0 omitidas; `db:check` sin fallos (30-nov-2026 UTC) | `docs/evidencias/pruebas_sqlserver_ci_v23.txt` |
+> | **Versión 2.3** en memoria + interfaz | 71 aprobadas, 16 de integración SQL omitidas; recorrido Chromium 44/44 (escritorio, móvil 390 px, tema oscuro, cuatro perfiles) | `docs/evidencias/pruebas_automatizadas_memoria.txt`, `docs/evidencias/recorrido_ui_v23_capturas.txt` |
 >
 > **Conversión a MVC (9-nov-2026):** posterior a la verificación en SQL Server de la tabla anterior. Tras la conversión se comprobaron 51 pruebas en memoria; la ejecución contra SQL Server la hace el workflow de *Actions* (`pruebas-sqlserver`) y, en su PC, `npm run test:sqlserver`.
 >
 > **Reservas honestas:** la instancia usada es SQL Server 2022 **Evaluation** (caduca a los ~180 días; recomendable pasar a Developer);
-> las pruebas se ejecutaron con una cuenta administradora (Autenticación de Windows). El script de cuenta de mínimo privilegio y
+> las pruebas locales se ejecutaron con una cuenta administradora (Autenticación de Windows) y las de GitHub Actions con `sa` en un contenedor efímero. El script de cuenta de mínimo privilegio y
 > `DB_AUTH=sql` **no se han ejecutado**. Pendientes del equipo: aprobación con usuarios, pruebas de usabilidad con participantes,
 > video, repositorio público y prueba de impresión física de la constancia.
-
-## Observaciones subsanadas (revisión del avance, 23-nov-2026)
-Observaciones del docente atendidas en el informe `docs/FarmaControl_Informe.docx` (versión 2.2). Las páginas son las del informe.
-
-1. Avance del informe hasta 5.7.1: el informe se completó hasta 5.10, con conclusiones, referencias y anexos (págs. 30–103).
-2. Diagramas de la sección 5.6: clases, secuencia, actividades, estados, modelo de datos, componentes y despliegue (págs. 30–44).
-3. Sustento técnico de los diagramas UML: descripción de elementos, relaciones, responsabilidades y funcionamiento de cada diagrama (págs. 30–44).
-4. Modelo de datos: entidades, relaciones, claves, diccionario de las 17 tablas y restricciones de integridad (págs. 38–42).
-5. Prototipos de 5.7.1: pantallas P-01 a P-12 relacionadas con sus requisitos y casos de uso (págs. 48–60).
-6. Trazabilidad extendida: requisitos, casos de uso, diagramas, tablas, prototipos y pruebas (pág. 60).
-7. Arquitectura implementada frente a la propuesta: entrega anterior, sistema implementado y propuesta para producción (págs. 45–46).
-8. Criterio de participación del 100 % de cada integrante: explicado en la portada (pág. 1).
-9. Evidencias de validación: escenarios, condiciones de ejecución y resultados (págs. 64–65) y relación completa de las 85 pruebas (Anexo 1, págs. 100–101).
-10. Índices y referencias: índice general, de tablas, de figuras y de anexos regenerados (págs. 2–7) y referencias en formato APA 7 (pág. 99).
-
-La relación de cada observación con la sección del informe que la atiende está también en el Anexo 2 (pág. 102).
 
 ## Novedades de la versión 2.1 (23-nov-2026)
 Incorporan las observaciones recibidas del docente (recetas, lote, proveedor). Detalle y límites en `docs/MEJORAS_V2_1.md`.
 - **Receta en caja:** en *Nueva venta* el botón **+ Nueva receta** registra la receta del cliente (con los medicamentos prescritos) sin salir de la pantalla; la receta queda seleccionada y su saldo pendiente se carga al carrito. El cajero puede registrarla; anularla sigue siendo del químico o el administrador.
 - **Detalle de receta:** nueva tabla `DetalleReceta`. Si la receta tiene detalle, solo se venden los medicamentos prescritos y hasta la cantidad pendiente (lo ya dispensado se calcula desde las ventas confirmadas).
-- **Lote en la compra:** en *Compras* se puede crear el lote nuevo al registrar la compra (pestaña «Lote nuevo»); el lote se elimina si la compra falla.
+- **Lote en la compra:** en *Compras* se puede crear el lote nuevo al registrar la compra; el lote se elimina si la compra falla (en la 2.3 es la única forma de indicar el lote).
 - **Proveedor:** el proveedor se puede crear desde la pantalla de compras; cada lote guarda su proveedor (`Lote.proveedor_id`) y cada medicamento su proveedor habitual (`Medicamento.proveedor_id`).
-- **Reposición:** nueva pantalla *Reposición* con sugerencias (existencias vendibles ≤ suma de mínimos) y **órdenes de reposición** a proveedor (`OrdenReposicion`, `DetalleOrdenReposicion`); la orden pasa a «Recibida» al registrar la compra asociada. Cubre el caso de negocio BN-04.
+- ~~**Reposición:**~~ *(retirada en la versión 2.3)* pantalla *Reposición* con sugerencias (existencias vendibles ≤ suma de mínimos) y **órdenes de reposición** a proveedor (`OrdenReposicion`, `DetalleOrdenReposicion`); la orden pasa a «Recibida» al registrar la compra asociada. Cubre el caso de negocio BN-04.
 - **FEFO:** la lista de venta ordena los lotes por vencimiento y marca el que vence primero (sugerencia; no se impone).
 
 **Actualizar una base existente (v2.0 → v2.1):** `npm run db:setup` es re-ejecutable y agrega las columnas y tablas nuevas sin borrar datos (los datos de demostración nuevos, p. ej. el detalle de las recetas de ejemplo, solo se cargan con `npm run db:reset -- --confirmar`). Si usa la cuenta de mínimo privilegio, vuelva a ejecutar `database/FarmaControl_UsuarioAplicacion.sql`.
@@ -108,7 +103,7 @@ FarmaControl/
 ├── lib/                Servicios transversales: auth/ (scrypt, JWT, permisos) y http/ (enrutador, utilidades)
 ├── app.js · server.js  Aplicación HTTP (autenticación, permisos, auditoría) y punto de entrada
 ├── scripts/            db:setup, db:check, db:reset, lanzador de pruebas, modo memoria
-├── tests/              85 pruebas automatizadas (70 de API + 15 de integración con SQL Server)
+├── tests/              87 pruebas automatizadas (71 de API + 16 de integración con SQL Server)
 ├── database/           FarmaControl_Database.sql · _UsuarioAplicacion.sql · _Reset.sql
 ├── docs/               Informe, manual, arquitectura (incl. ARQUITECTURA_MVC.md), evidencias, capturas, diagramas
 ├── original/           Recursos de la entrega anterior, conservados sin modificar
@@ -119,14 +114,14 @@ FarmaControl/
 ## 4. Base de datos
 Desde la carpeta del proyecto (usa `.env`; con `DB_AUTH=windows` no hay contraseñas):
 ```
-npm run db:setup            # ejecuta database/FarmaControl_Database.sql (crea FarmaControlBD, 14 tablas, procedimientos, vistas y datos). Re-ejecutable
+npm run db:setup            # ejecuta database/FarmaControl_Database.sql (crea FarmaControlBD, 17 tablas, procedimientos, vistas y datos). Re-ejecutable
 npm run db:check            # verifica tablas, FK, CHECK, procedimientos, vistas, índices, 0 disparadores, usuarios y coherencia de stock
 npm run db:reset -- --confirmar   # BORRA y recrea la base (solo desarrollo; úselo antes de grabar el video)
 ```
 Alternativa manual: `sqlcmd -S localhost -E -i database/FarmaControl_Database.sql`.
 Cuenta de aplicación con privilegios mínimos (recomendada, **no ejecutada en esta entrega**): `database/FarmaControl_UsuarioAplicacion.sql`.
 
-**Modelo:** 13 tablas del informe original + `AuditoriaOperacion` (RF-18). Cambios justificados en el encabezado del script.
+**Modelo:** 13 tablas del informe original + `AuditoriaOperacion` (RF-18) + `DetalleReceta`, `OrdenReposicion` y `DetalleOrdenReposicion` (2.1). Desde la 2.3 las dos tablas de órdenes son históricas (sin uso por la aplicación). Cambios justificados en el encabezado del script.
 
 ## 5. Configuración
 ```
@@ -161,12 +156,12 @@ En la base solo se guardan hashes scrypt. **Cambie estas contraseñas antes de c
 
 ## 8. Pruebas
 ```
-npm run test:sqlserver      # 85 pruebas contra SQL Server (70 de API + 15 de integración SQL-01…SQL-15), en serie
-npm test                    # 70 pruebas con el controlador en memoria (15 de integración omitidas)
+npm run test:sqlserver      # 87 pruebas contra SQL Server (71 de API + 16 de integración SQL-01…SQL-16), en serie
+npm test                    # 71 pruebas con el controlador en memoria (16 de integración omitidas)
 ```
 Se ejecutan en serie (`--test-concurrency=1`) porque comparten la base. `test:sqlserver` crea datos con códigos únicos y es repetible,
 pero **modifica la base configurada**; úselo solo en desarrollo. Resultado real (9-nov-2026, SQL Server 2022 Evaluation, Node v24.22.0):
-62 aprobadas, 0 fallidas, 0 omitidas en la versión 2.0 (`docs/evidencias/pruebas_automatizadas_sqlserver.txt`). Las versiones 2.1 y 2.2 agregan 23 pruebas y **no tienen aún un resultado contra SQL Server**.
+62 aprobadas, 0 fallidas, 0 omitidas en la versión 2.0 (`docs/evidencias/pruebas_automatizadas_sqlserver.txt`). En GitHub Actions (contenedor SQL Server 2022): versión 2.2, 85/85; versión 2.3, **87/87** (`docs/evidencias/pruebas_sqlserver_ci_v22.txt` y `_v23.txt`).
 
 ## 9. Reglas de negocio garantizadas
 Venta ≤ stock disponible; no se venden lotes vencidos; compras suman y ventas restan; anulación repone el stock una sola vez

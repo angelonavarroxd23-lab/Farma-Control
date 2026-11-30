@@ -60,7 +60,7 @@ jobs:
         run: |
           npm run db:setup
           npm run db:check
-      - name: 62 pruebas contra SQL Server
+      - name: Pruebas contra SQL Server (API + integración que consulta las tablas)
         env:
           DB_DRIVER: mssql
           DB_AUTH: sql

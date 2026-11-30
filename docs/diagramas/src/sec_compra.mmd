@@ -3,29 +3,39 @@ autonumber
 actor W as Almacenero
 participant UI as Vista (SPA)
 participant C as comprasController
+participant K as catalogoController
 participant M as Modelo (Store)
 participant SP as sp_RegistrarCompra
 participant DB as SQL Server
-W->>UI: Elige proveedor, documento, orden de reposición (opcional) y lotes
-opt Lote nuevo
-W->>UI: Indica medicamento, código, vencimiento y mínimo del lote nuevo
+W->>UI: Elige proveedor y documento. Por cada lote: medicamento, código, vencimiento, cantidad y costo de compra unitario
+opt El medicamento no está registrado
+W->>UI: + Agregar nuevo medicamento (modal)
+UI->>K: POST /api/medicamentos (JWT)
+K->>K: Permiso catalogo:write, datos válidos, categoría y proveedor existentes
+K->>M: insert Medicamento (SKU único)
+K-->>UI: 201, el medicamento queda elegido en el selector
 end
 UI->>C: POST /api/compras (JWT)
-C->>C: Verifica permiso compras:create, valida datos, orden PENDIENTE del mismo proveedor
-opt Hay lotes nuevos
-C->>M: insert Lote (stock 0, proveedor_id)
+C->>C: Verifica permiso compras:create y valida los datos
+C->>M: Busca lote del medicamento con ese código
+alt Lote ya registrado con el mismo vencimiento
+C->>C: Usa ese lote (recibe las unidades)
+else Lote con el mismo código y otro vencimiento
+C-->>UI: 409, sin cambios
+else Lote no registrado
+C->>M: insert Lote (stock 0, stock mínimo 5, proveedor_id)
 end
 C->>M: registrarCompra(proveedor, documento, líneas)
 M->>SP: EXEC con tabla TDetalleCompra
 SP->>DB: BEGIN TRAN, valida proveedor activo y documento no repetido
-SP->>DB: INSERT Compra y DetalleCompra, UPDATE Lote (+cantidad), INSERT MovimientoStock, INSERT Auditoría, COMMIT
+SP->>DB: INSERT Compra y DetalleCompra (subtotal = cantidad × costo), UPDATE Lote (+cantidad), INSERT MovimientoStock, INSERT Auditoría, COMMIT
 alt La compra falla
 SP-->>C: THROW (código de negocio)
-C->>M: remove Lote (compensación de los lotes nuevos)
+C->>M: remove Lote (compensación de los lotes creados)
 C-->>UI: 422 con el motivo
 else La compra se registra
 SP-->>C: compra_id
-C->>M: update Lote y Medicamento (proveedor), update OrdenReposicion (RECIBIDA, compra_id)
-C-->>UI: 201 con compra_id, lotes creados y advertencias
+C->>M: update Lote y Medicamento (proveedor)
+C-->>UI: 201 con compra_id, lotes creados y lotes ya registrados
 UI-->>W: Stock actualizado en Medicamentos y lotes
 end

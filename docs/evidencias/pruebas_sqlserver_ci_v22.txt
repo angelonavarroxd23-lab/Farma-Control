@@ -1,0 +1,115 @@
+Evidencia: pruebas automatizadas de FarmaControl 2.2 contra SQL Server 2022
+Ejecución: GitHub Actions, flujo «CI FarmaControl» (push a main), trabajo «Pruebas contra SQL Server 2022 (contenedor)»
+Ejecución n.º 45317760613 — https://github.com/angelonavarroxd23-lab/Farma-Control/actions/runs/45317760613
+Rama: main · commit ad9a001 · 24/11/2026 03:12 UTC (23/11/2026 22:12, hora de Lima)
+Entorno: ubuntu-latest, Node 22, contenedor mcr.microsoft.com/mssql/server:2022-latest. Extracto literal del registro (sin marcas de tiempo).
+Se incorporó como evidencia el 29/11/2026, al revisar los resultados de GitHub Actions.
+
+== Creación y verificación de la base ==
+Script ejecutado: 36 lotes sin errores (FarmaControl_Database.sql). Ejecute "npm run db:check" para verificar.
+  OK   Tablas — 17/17 esperadas, 17 existentes
+  OK   Claves foráneas — 28/28
+  OK   Restricciones CHECK — 23
+  OK   Procedimientos almacenados — sp_RegistrarCompra, sp_RegistrarVenta, sp_AnularVenta
+  OK   Vistas — 5/5
+  OK   Índices únicos filtrados (sin movimientos duplicados)
+  OK   Sin triggers (decisión AD-06) — 0
+  OK   Usuarios de demostración activos — 4
+  OK   Medicamentos cargados — 8
+  OK   Stock de cada lote = suma de sus movimientos — 0 diferencias
+
+== npm run test:sqlserver ==
+Ejecutando 6 suites con el controlador: mssql
+✔ AUT-01 inicio de sesión válido devuelve token y no expone el hash (189.726767ms)
+✔ AUT-02 contraseña incorrecta devuelve 401 con mensaje genérico (51.903826ms)
+✔ AUT-03 usuario inexistente recibe el mismo mensaje que contraseña errónea (60.552871ms)
+✔ AUT-04 una ruta protegida sin token responde 401 (3.642985ms)
+✔ AUT-05 un token manipulado es rechazado (60.304169ms)
+✔ AUT-06 tras cinco intentos fallidos se bloquea el acceso temporalmente (429) (240.418152ms)
+✔ AUT-07 matriz de permisos: operaciones fuera del perfil devuelven 403 (223.669407ms)
+✔ AUT-08 el administrador gestiona usuarios; la lista no expone hashes (9.846291ms)
+✔ AUT-09 alta de usuario: política de contraseña, correo único y desactivación inmediata (227.47039ms)
+✔ AUT-10 no se puede desactivar el propio perfil ni al último administrador (12.32998ms)
+✔ AUT-11 cambio de contraseña propio exige la actual y la política (85.757631ms)
+✔ AUT-12 respuestas con cabeceras de seguridad y rutas inexistentes/métodos erróneos (7.691295ms)
+✔ AUT-13 cuerpos inválidos: JSON roto y tipo de contenido erróneo (12.501398ms)
+✔ CLI-01 registrar cliente con DNI válido y recuperarlo por búsqueda (200.646235ms)
+✔ CLI-02 rechaza DNI de 7 dígitos, RUC de 10 y documentos con letras (33.637126ms)
+✔ CLI-03 rechaza documento duplicado (409) y permite el mismo número con otro tipo (43.222498ms)
+✔ CLI-04 modificar cliente conserva la validación (50.965967ms)
+✔ CLI-06 el administrador elimina un cliente sin historial; el cajero no puede (403) (108.704157ms)
+✔ CLI-07 no se elimina un cliente con ventas o recetas (409) y sus datos siguen intactos (72.052303ms)
+✔ CLI-05 las entradas con comillas e instrucciones SQL se tratan como texto (sin inyección) (27.159101ms)
+✔ MED-01 crear categoría y medicamento; SKU único; precio no negativo (104.784309ms)
+✔ MED-02 modificar medicamento, consultar por nombre/SKU/categoría y detalle con lotes (89.753566ms)
+✔ MED-03 una categoría con medicamentos no puede eliminarse (integridad referencial) (26.597593ms)
+✔ LOT-01 un lote nuevo inicia en cero y no acepta fijar stock ni fechas vencidas (31.781069ms)
+✔ LOT-02 código de lote duplicado para el mismo medicamento → 409; stock no editable por PATCH (71.085789ms)
+✔ REC-01 registrar receta; fechas coherentes; número único; almacenero sin permiso; cajero registra pero no modifica (108.679049ms)
+✔ COM-01 una compra incrementa el stock, calcula el total y registra ENTRADA_COMPRA con trazabilidad (407.665978ms)
+✔ COM-02 una compra con varios lotes actualiza cada uno (122.143406ms)
+✔ COM-03 documento repetido del mismo proveedor se rechaza sin alterar el stock (105.649518ms)
+✔ COM-04 validaciones: cantidad cero, costo negativo, lotes repetidos o inexistentes, proveedor inactivo (121.136502ms)
+✔ COM-05 no se ingresa stock a un lote vencido (65.540867ms)
+✔ VEN-01 una venta descuenta stock, usa el precio del catálogo y numera la boleta (177.005884ms)
+✔ VEN-02 una venta no puede superar las existencias y no deja rastro (atomicidad) (132.644748ms)
+✔ VEN-03 una venta con dos lotes donde uno falla revierte todo (148.816747ms)
+✔ VEN-04 no se venden lotes vencidos (107.520548ms)
+✔ VEN-05 cantidades inválidas, lote repetido y lote inexistente (121.19648ms)
+✔ VEN-06 un medicamento inactivo no puede venderse (105.84394ms)
+✔ VEN-07 medicamentos con receta: exige receta vigente, válida y del mismo cliente (337.312655ms)
+✔ VEN-08 la factura exige un cliente con RUC (109.156986ms)
+✔ ANU-01 anular repone el stock una sola vez y conserva el historial (182.209904ms)
+✔ ANU-02 la anulación exige motivo y la venta debe existir (11.20065ms)
+✔ CON-01 dos ventas simultáneas sobre las últimas unidades: solo una prospera y el stock nunca es negativo (109.8593ms)
+✔ CON-02 dos anulaciones simultáneas de la misma venta: se repone una sola vez (149.470473ms)
+✔ TRZ-01 el stock de cada lote coincide con entradas + reversos − salidas del historial (141.639617ms)
+✔ PER-01 los datos son visibles desde una segunda instancia del servidor sobre la misma base (persistencia) (93.031444ms)
+✔ ALE-01 las alertas reflejan el estado real: agotado, stock bajo, por vencer y vencido (641.211168ms)
+✔ ALE-02 una venta que agota o baja el stock actualiza la alerta; una compra la retira (217.605496ms)
+✔ ALE-03 el conteo de alertas coincide con la lista (9.035656ms)
+✔ REP-01 el reporte excluye ventas anuladas y calcula ticket promedio y unidades (191.999938ms)
+✔ REP-02 un periodo invertido o mal formado se rechaza (9.137365ms)
+✔ REP-03 exportación CSV: tipo de contenido, BOM y neutralización de fórmulas (128.052185ms)
+✔ AUD-01 la auditoría registra accesos y operaciones y solo la consulta el administrador (160.246572ms)
+✔ PAN-01 el panel de resumen incluye alertas y, según el perfil, las ventas del día (21.481808ms)
+✔ SQL-01 la API trabaja sobre SQL Server real (motor, base y usuario) (120.4893ms)
+✔ SQL-02 una compra deja Compra, DetalleCompra, MovimientoStock, Lote y Auditoría guardados en la base (249.385953ms)
+✔ SQL-03 una venta descuenta el stock en la base y registra SALIDA_VENTA (182.811822ms)
+✔ SQL-04 la anulación repone el stock una sola vez y guarda motivo, usuario y reverso (182.097301ms)
+✔ SQL-05 el índice único filtrado de la base impide duplicar un movimiento (94.698476ms)
+✔ SQL-06 la restricción CHECK de la base impide stock negativo (84.200604ms)
+✔ SQL-07 sp_AnularVenta invocado directamente rechaza la segunda anulación sin alterar el stock (85.561521ms)
+✔ SQL-08 integridad global: stock = suma de movimientos y sin movimientos duplicados (11.799154ms)
+✔ SQL-09 contraseñas: solo hashes scrypt en la base, nunca texto plano (3.435987ms)
+✔ SQL-10 vistas de reporte responden con datos reales (37.66649ms)
+✔ SQL-11 sin conmutación silenciosa: si SQL Server no está disponible, el servidor no arranca (12.503895ms)
+✔ SQL-12 el detalle de la receta queda en dbo.DetalleReceta y la base impide duplicados y cantidades no positivas (81.392844ms)
+✔ SQL-13 la compra con lote nuevo guarda el lote, su proveedor y el movimiento de entrada en la base (54.343175ms)
+✔ SQL-14 la orden de reposición se guarda, pasa a RECIBIDA con su compra y la base impide RECIBIDA sin compra (116.88695ms)
+✔ SQL-15 el modelo físico tiene 17 tablas y 28 claves foráneas (29.969192ms)
+✔ REC-02 la receta se registra con su detalle y muestra saldo pendiente por medicamento (405.386804ms)
+✔ REC-03 detalle inválido: cantidad no positiva, medicamento inexistente o repetido → 400 y no se guarda la receta (109.0051ms)
+✔ REC-04 una receta sin detalle (registro antiguo) sigue aceptándose (39.377351ms)
+✔ VEN-09 la venta respeta el detalle: medicamento no prescrito y exceso de saldo se rechazan sin tocar el stock (438.740869ms)
+✔ VEN-10 anular la venta devuelve el saldo a la receta; los productos sin receta no consumen saldo (212.261826ms)
+✔ VEN-11 con receta de detalle, la receta de otro cliente o sin receta se sigue rechazando (135.240514ms)
+✔ VEN-12 una receta sin detalle conserva la regla anterior (basta que esté vigente y sea del cliente) (114.045715ms)
+✔ FEF-01 los lotes vendibles salen ordenados por vencimiento y se sugiere el que vence primero (181.510578ms)
+✔ COM-09 la compra crea el lote nuevo, le ingresa las unidades y registra su proveedor (84.935345ms)
+✔ COM-10 una compra puede mezclar lotes existentes y nuevos; el proveedor del lote existente se actualiza (110.654729ms)
+✔ COM-06 lote nuevo inválido (vencido, repetido, medicamento inexistente) → rechazo y sin lotes huérfanos (68.664884ms)
+✔ COM-07 si la compra falla (documento repetido) el lote nuevo creado en la operación se elimina (92.81989ms)
+✔ COM-08 el proveedor se puede crear y asignar como habitual del medicamento (43.614791ms)
+✔ ORD-01 sugerencias: aparecen los medicamentos agotados o bajo mínimo y no los abastecidos; proveedor habitual (192.817434ms)
+✔ ORD-02 crear, listar y consultar una orden; validaciones y permisos (101.371953ms)
+✔ ORD-03 al registrar la compra asociada la orden pasa a RECIBIDA con su compra; no se reutiliza ni se anula (164.17887ms)
+✔ ORD-04 anular una orden pendiente; una orden anulada no se puede recibir (84.585575ms)
+ℹ tests 85
+ℹ suites 0
+ℹ pass 85
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12419.922747
