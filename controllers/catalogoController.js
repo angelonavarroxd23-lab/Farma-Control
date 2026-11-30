@@ -1,5 +1,5 @@
 'use strict';
-const { validation, notFound } = require('../models/errors');
+const { validation, notFound, fk } = require('../models/errors');
 const V = require('../models/validate');
 const inv = require('../models/inventario');
 const { includesCI } = require('../models/util');
@@ -44,8 +44,14 @@ const obtenerMedicamentos = async ({ store, params }) => {
   return { ...m, proveedor: P.get(m.proveedor_id) || null, lotes: inv.enriquecerLotes(ls, [m]).map((l) => ({ ...l, proveedor: P.get(l.proveedor_id) || null })) };
 };
 
+/** Comprueba que la categoría y el proveedor habitual indicados existan (mensajes claros antes de llegar a la base). */
+async function referenciasMedicamento(store, d) {
+  if (d.categoria_id != null && !(await store.get('Categoria', d.categoria_id))) throw fk('La categoría seleccionada no existe. Actualice la lista e inténtelo de nuevo.');
+  if (d.proveedor_id != null && !(await store.get('Proveedor', d.proveedor_id))) throw fk('El proveedor seleccionado no existe. Actualice la lista e inténtelo de nuevo.');
+}
+
 const crearMedicamentos = async ({ store, body, user, audit }) => {
-  const d = V.clean('Medicamento', body); V.checkMedicamento(d);
+  const d = V.clean('Medicamento', body); V.checkMedicamento(d); await referenciasMedicamento(store, d);
   const row = await store.insert('Medicamento', { ...d, requiere_receta: d.requiere_receta ?? false, activo: d.activo ?? true });
   await audit(user.usuario_id, 'MEDICAMENTO_CREADO', 'Medicamento', row.medicamento_id, d.sku);
   return { status: 201, data: row };

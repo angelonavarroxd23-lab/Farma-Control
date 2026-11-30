@@ -17,6 +17,11 @@
    agrega las columnas nuevas (Lote.proveedor_id, Medicamento.proveedor_id) y
    las tablas nuevas sin borrar datos; los datos de demostracion nuevos solo
    se cargan en una base nueva. Cambios respecto al script original:
+     * Version 2.3: la aplicacion retira el modulo de reposicion. Las tablas
+       OrdenReposicion y DetalleOrdenReposicion NO se eliminan: se conservan
+       sin cambios para no perder el historial de una base existente, pero la
+       aplicacion ya no las lee ni las escribe y la semilla ya no crea ordenes.
+       No hay cambios de esquema ni migracion: una base 2.1/2.2 sirve tal cual.
      * Version 2.1: receta con detalle (medicamentos prescritos), proveedor
        en lote y medicamento, y ordenes de reposicion a proveedor.
      * Venta: fecha_anulacion, usuario_anulacion_id y motivo_anulacion
@@ -191,7 +196,8 @@ CREATE TABLE dbo.DetalleCompra (
     CONSTRAINT UQ_DetCompra_CompraLote UNIQUE (compra_id, lote_id)
 );
 GO
--- Orden de reposicion: pedido de mercaderia a un proveedor (BN-04). Pasa a RECIBIDA al registrar la compra asociada.
+-- Orden de reposicion (version 2.1). Desde la version 2.3 es una tabla historica: la aplicacion ya no la usa y se
+-- conserva para no perder las ordenes registradas. Ninguna compra depende de ella (la FK va de la orden a la compra).
 IF OBJECT_ID(N'dbo.OrdenReposicion', N'U') IS NULL
 CREATE TABLE dbo.OrdenReposicion (
     orden_id     INT IDENTITY(1,1) CONSTRAINT PK_OrdenReposicion PRIMARY KEY,
@@ -690,12 +696,6 @@ BEGIN
          @Items = @c, @Ip = NULL, @CompraId = @cid OUTPUT;
     -- La aplicacion (comprasController) registra el proveedor de cada lote recibido; la semilla replica ese efecto.
     UPDATE l SET proveedor_id = 1 FROM dbo.Lote l JOIN dbo.DetalleCompra d ON d.lote_id = l.lote_id WHERE d.compra_id = @cid;
-
-    -- Orden de reposicion pendiente de demostracion (medicamentos con stock bajo).
-    DECLARE @oid INT;
-    INSERT dbo.OrdenReposicion (proveedor_id, usuario_id, observacion) VALUES (1, 3, N'Reposicion de demostracion');
-    SET @oid = SCOPE_IDENTITY();
-    INSERT dbo.DetalleOrdenReposicion (orden_id, medicamento_id, cantidad_solicitada) VALUES (@oid, 2, 40), (@oid, 5, 30);
 
     -- Ventas de demostracion mediante el procedimiento (stock y movimientos coherentes).
     DECLARE @v dbo.TDetalleVenta, @vid INT, @nro VARCHAR(30);

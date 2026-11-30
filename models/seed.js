@@ -48,9 +48,6 @@ async function seedMemory(store) {
     ['P-2401', 120, 4.2], ['P-2402', 30, 4.2], ['C-1822', 24, 7], ['AG-830', 60, 4.8], ['AM-705', 40, 12], ['SF-401', 8, 3.5], ['IB-310', 50, 6], ['AZ-220', 8, 14]]
     .map(([c, cantidad, costo_unitario]) => ({ lote_id: L[c], cantidad, costo_unitario })) });
   for (const lote_id of Object.values(L)) if (lote_id !== L['LO-114']) await store.update('Lote', lote_id, { proveedor_id: 1 }); // lotes recibidos en la compra inicial
-  const orden = await store.insert('OrdenReposicion', { proveedor_id: 1, usuario_id: 3, estado: 'PENDIENTE', observacion: 'Reposicion de demostracion' });
-  await store.insert('DetalleOrdenReposicion', { orden_id: orden.orden_id, medicamento_id: 2, cantidad_solicitada: 40 });
-  await store.insert('DetalleOrdenReposicion', { orden_id: orden.orden_id, medicamento_id: 5, cantidad_solicitada: 30 });
   await store.registrarVenta({ clienteId: 1, usuarioId: 2, tipoComprobante: 'BOLETA', items: [{ lote_id: L['P-2401'], cantidad: 2 }, { lote_id: L['C-1822'], cantidad: 4 }] });
   await store.registrarVenta({ clienteId: 1, usuarioId: 2, recetaId: 1, tipoComprobante: 'BOLETA', items: [{ lote_id: L['AM-705'], cantidad: 2 }] });
   const v = await store.registrarVenta({ clienteId: 2, usuarioId: 2, tipoComprobante: 'BOLETA', items: [{ lote_id: L['IB-310'], cantidad: 3 }] });

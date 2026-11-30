@@ -9,7 +9,6 @@ import * as maestros from './pages/maestros.js';
 import * as inventario from './pages/inventario.js';
 import * as reportes from './pages/reportes.js';
 import * as admin from './pages/admin.js';
-import * as reposicion from './pages/reposicion.js';
 import * as preferencias from './pages/preferencias.js';
 import * as perfil from './pages/perfil.js';
 import { icon } from './iconos.js';
@@ -17,7 +16,7 @@ import { icon } from './iconos.js';
 // Permisos de la interfaz: solo controlan qué se muestra. La autorización real la aplica el servidor.
 const PERMS = {
   'clientes:write': ['Administrador', 'Cajero'], 'clientes:delete': ['Administrador'], 'proveedores:read': ['Administrador', 'Almacenero'], 'catalogo:write': ['Administrador', 'Almacenero'],
-  'recetas:read': ['Administrador', 'Cajero', 'Quimico farmaceutico'], 'recetas:create': ['Administrador', 'Cajero', 'Quimico farmaceutico'], 'recetas:write': ['Administrador', 'Quimico farmaceutico'], 'reposicion:read': ['Administrador', 'Almacenero'],
+  'recetas:read': ['Administrador', 'Cajero', 'Quimico farmaceutico'], 'recetas:create': ['Administrador', 'Cajero', 'Quimico farmaceutico'], 'recetas:write': ['Administrador', 'Quimico farmaceutico'],
   'ventas:read': ['Administrador', 'Cajero', 'Quimico farmaceutico'], 'ventas:create': ['Administrador', 'Cajero'], 'ventas:anular': ['Administrador'],
   'compras:read': ['Administrador', 'Almacenero'], 'movimientos:read': ['Administrador', 'Almacenero', 'Quimico farmaceutico'],
   'reportes:read': ['Administrador'], 'usuarios:read': ['Administrador'], 'auditoria:read': ['Administrador'],
@@ -33,7 +32,6 @@ const PAGES = [
   ['Inventario'],
   { id: 'medicamentos', label: 'Medicamentos y lotes', icon: '▤', mod: catalogo },
   { id: 'alertas', label: 'Alertas', icon: '⚠', mod: inventario.alertas },
-  { id: 'reposicion', label: 'Reposición', icon: '⟳', perm: 'reposicion:read', mod: reposicion },
   { id: 'movimientos', label: 'Movimientos', icon: '⇄', perm: 'movimientos:read', mod: inventario.movimientos },
   ['Gestión'],
   { id: 'clientes', label: 'Clientes', icon: '♙', mod: maestros.clientes },
@@ -79,7 +77,7 @@ function startApp() {
     if (p.top || (p.perm && !can(user, p.perm))) return '';
     return `<a class="nav" href="#/${p.id}" data-page="${p.id}" aria-label="${h(p.label)}"><span class="icobox">${icon(p.id)}</span><span class="nlabel" aria-hidden="true">${h(p.label)}</span></a>`;
   }).join('').replace(/<div class="navGroup">[^<]*<\/div>(?=<div class="navGroup">|$)/g, '');
-  $('#sidebar').innerHTML = `<a class="logoBar" href="#/inicio" aria-label="FarmaControl: ir al Resumen" title="Ir al Resumen"><div class="logoMark">✚</div><span>FarmaControl</span></a>${nav}<div class="sideNote"><span class="dotState" id="driverDot" role="img" aria-label="Verificando conexión" title="Verificando conexión…"></span><span class="muted" style="font-size:11px">v2.2</span></div>`;
+  $('#sidebar').innerHTML = `<a class="logoBar" href="#/inicio" aria-label="FarmaControl: ir al Resumen" title="Ir al Resumen"><div class="logoMark">✚</div><span>FarmaControl</span></a>${nav}<div class="sideNote"><span class="dotState" id="driverDot" role="img" aria-label="Verificando conexión" title="Verificando conexión…"></span><span class="muted" style="font-size:11px">v2.3</span></div>`;
   api.get('/api/health').then((x) => { const n = document.getElementById('driverDot'); if (!n) return; const t = x.driver === 'mssql' ? 'Datos en SQL Server mediante API REST' : 'Modo demostración: datos en memoria (sin SQL Server)'; n.classList.add(x.driver === 'mssql' ? 'ok' : 'mem'); n.title = t; n.setAttribute('aria-label', t); }).catch(() => {});
   route();
 }

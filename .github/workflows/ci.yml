@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - name: 51 pruebas (11 de integración se omiten sin SQL Server)
+      - name: Pruebas de API (las de integración con SQL Server se omiten en este trabajo)
         run: npm test
         env:
           JWT_SECRET: ci-secreto-solo-para-pruebas-0123456789abcdef

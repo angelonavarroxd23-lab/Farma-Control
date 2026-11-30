@@ -1,5 +1,5 @@
 'use strict';
-const { validation, notFound, business } = require('../models/errors');
+const { validation, notFound, business, unique } = require('../models/errors');
 const V = require('../models/validate');
 const inv = require('../models/inventario');
 const { byId, inRange, round2 } = require('../models/util');
@@ -19,22 +19,31 @@ const obtenerCompras = async ({ store, params }) => {
   return { ...c, proveedor: prov?.razon_social, usuario: usr?.nombres, detalle: det.map((d) => ({ ...d, codigo_lote: L.get(d.lote_id)?.codigo_lote, medicamento: L.get(d.lote_id)?.medicamento })) };
 };
 
-/** Valida un lote nuevo declarado dentro de la compra: { medicamento_id, codigo_lote, fecha_vencimiento, stock_minimo? }. */
+/**
+ * Valida el lote de una línea de la compra: { medicamento_id, codigo_lote, fecha_vencimiento, stock_minimo? }.
+ * Desde la versión 2.3 el formulario no pide el stock mínimo: si no llega se usa 5, el mismo valor predeterminado
+ * de la columna Lote.stock_minimo; luego puede ajustarse al editar el lote (las alertas de stock bajo lo usan).
+ */
 function validarNuevoLote(n, k, errs) {
   const medicamento_id = Number(n?.medicamento_id); const codigo = String(n?.codigo_lote ?? '').trim();
-  const venc = String(n?.fecha_vencimiento ?? ''); const min = n?.stock_minimo === undefined || n?.stock_minimo === '' || n?.stock_minimo === null ? 5 : Number(n.stock_minimo);
-  if (!Number.isInteger(medicamento_id) || medicamento_id <= 0) errs.push(`items[${k}].nuevo_lote.medicamento_id: no válido.`);
+  const venc = String(n?.fecha_vencimiento ?? ''); const min = n?.stock_minimo === undefined || n?.stock_minimo === '' || n?.stock_minimo === null ? STOCK_MINIMO_PREDETERMINADO : Number(n.stock_minimo);
+  if (!Number.isInteger(medicamento_id) || medicamento_id <= 0) errs.push(`items[${k}].nuevo_lote.medicamento_id: seleccione un medicamento.`);
   if (!codigo) errs.push(`items[${k}].nuevo_lote.codigo_lote: es obligatorio.`); else if (codigo.length > 60) errs.push(`items[${k}].nuevo_lote.codigo_lote: máximo 60 caracteres.`);
   if (!V.isRealDate(venc)) errs.push(`items[${k}].nuevo_lote.fecha_vencimiento: fecha no válida (AAAA-MM-DD).`);
   else if (venc < inv.todayStr()) errs.push(`items[${k}].nuevo_lote.fecha_vencimiento: un lote nuevo no puede estar vencido.`);
   if (!Number.isInteger(min) || min < 0 || min > 100000) errs.push(`items[${k}].nuevo_lote.stock_minimo: entero mayor o igual a 0.`);
   return { medicamento_id, codigo_lote: codigo, fecha_vencimiento: venc, stock_minimo: min };
 }
+const STOCK_MINIMO_PREDETERMINADO = 5;
 
 /**
- * Registra una compra. Cada línea referencia un lote existente (lote_id) o declara un lote nuevo (nuevo_lote),
- * que se crea en la misma operación con stock 0 y recibe sus unidades por la compra. Opcionalmente cierra una
- * orden de reposición PENDIENTE del mismo proveedor (orden_id).
+ * Registra una compra (CU-07). Cada línea declara el lote por medicamento, código y vencimiento (nuevo_lote):
+ *  - si el medicamento aún no tiene un lote con ese código, el lote se crea en la misma operación (stock 0) y
+ *    recibe sus unidades por la compra;
+ *  - si ya existe un lote con ese código y la misma fecha de vencimiento (por ejemplo, registrado antes en
+ *    «Medicamentos y lotes»), es el mismo lote y recibe las unidades; si la fecha difiere se rechaza (409).
+ * La API conserva además las líneas con lote_id (lote ya identificado), que usan las pruebas y la semilla.
+ * Desde la versión 2.3 la compra no se asocia a órdenes de reposición (el módulo se retiró).
  * Los lotes nuevos se crean antes del procedimiento de compra; si este falla se eliminan (compensación).
  */
 const crearCompras = async ({ store, body, user, ip, audit }) => {
@@ -43,42 +52,40 @@ const crearCompras = async ({ store, body, user, ip, audit }) => {
   if (!Number.isInteger(proveedorId) || proveedorId <= 0) errs.push('proveedor_id: es obligatorio.');
   const doc = String(body.numero_documento || '').trim();
   if (!doc) errs.push('numero_documento: es obligatorio.'); else if (doc.length > 40) errs.push('numero_documento: máximo 40 caracteres.');
-  const ordenId = body.orden_id === undefined || body.orden_id === null || body.orden_id === '' ? null : Number(body.orden_id);
-  if (ordenId !== null && (!Number.isInteger(ordenId) || ordenId <= 0)) errs.push('orden_id: no válido.');
   if (!Array.isArray(body.items) || !body.items.length) errs.push('items: agregue al menos un lote.');
   const items = [];
   for (const [k, it] of (Array.isArray(body.items) ? body.items : []).entries()) {
     const cantidad = Number(it?.cantidad), costo = Number(it?.costo_unitario);
     const nuevo = it?.nuevo_lote ? validarNuevoLote(it.nuevo_lote, k, errs) : null;
     const lote_id = nuevo ? null : Number(it?.lote_id);
-    if (!nuevo && (!Number.isInteger(lote_id) || lote_id <= 0)) errs.push(`items[${k}].lote_id: no válido (o indique nuevo_lote).`);
+    if (!nuevo && (!Number.isInteger(lote_id) || lote_id <= 0)) errs.push(`items[${k}]: indique el lote (nuevo_lote con medicamento, código y vencimiento).`);
     if (!Number.isInteger(cantidad) || cantidad <= 0 || cantidad > 1000000) errs.push(`items[${k}].cantidad: entero positivo.`);
-    if (!(costo >= 0) || costo > 1e7) errs.push(`items[${k}].costo_unitario: debe ser mayor o igual a 0.`);
+    if (!(costo >= 0) || costo > 1e7) errs.push(`items[${k}].costo_unitario: el costo de compra unitario debe ser mayor o igual a 0.`);
     items.push({ lote_id, nuevo, cantidad, costo_unitario: round2(costo) });
   }
-  const ids = items.filter((i) => i.lote_id).map((i) => i.lote_id);
-  if (new Set(ids).size !== ids.length) errs.push('items: un lote solo puede aparecer una vez por compra.');
   const claves = items.filter((i) => i.nuevo).map((i) => `${i.nuevo.medicamento_id}|${i.nuevo.codigo_lote.toLowerCase()}`);
-  if (new Set(claves).size !== claves.length) errs.push('items: un lote nuevo no puede repetirse en la compra.');
+  if (new Set(claves).size !== claves.length) errs.push('items: un mismo lote no puede repetirse en la compra.');
   if (errs.length) throw validation('Datos no válidos.', errs);
 
-  let orden = null;
-  if (ordenId !== null) {
-    orden = await store.get('OrdenReposicion', ordenId);
-    if (!orden) throw validation('Datos no válidos.', ['orden_id: la orden de reposición no existe.']);
-    if (orden.estado !== 'PENDIENTE') throw business('La orden de reposición no está pendiente.', 50043);
-    if (orden.proveedor_id !== proveedorId) throw business('La orden de reposición pertenece a otro proveedor.', 50044);
-  }
   for (const i of items.filter((x) => x.nuevo)) {
     const m = await store.get('Medicamento', i.nuevo.medicamento_id);
     if (!m) throw validation('Datos no válidos.', ['nuevo_lote.medicamento_id: el medicamento no existe.']);
-    if (!m.activo) throw business('No se puede crear un lote de un medicamento inactivo.', 50045);
+    if (!m.activo) throw business('No se puede comprar un medicamento inactivo.', 50045);
+    const previo = (await store.list('Lote', { medicamento_id: m.medicamento_id }))
+      .find((l) => String(l.codigo_lote).trim().toLowerCase() === i.nuevo.codigo_lote.toLowerCase());
+    if (previo) {
+      if (previo.fecha_vencimiento !== i.nuevo.fecha_vencimiento)
+        throw unique(`El lote ${previo.codigo_lote} de ${m.nombre} ya está registrado con vencimiento ${previo.fecha_vencimiento}. Verifique el código o la fecha de vencimiento.`);
+      i.lote_id = previo.lote_id; i.existente = true; // mismo lote: recibe las unidades, conserva su stock mínimo
+    }
   }
+  const ids = items.filter((i) => i.lote_id).map((i) => i.lote_id);
+  if (new Set(ids).size !== ids.length) throw validation('Datos no válidos.', ['items: un lote solo puede aparecer una vez por compra.']);
 
   const creados = [];
   let res;
   try {
-    for (const i of items.filter((x) => x.nuevo)) {
+    for (const i of items.filter((x) => x.nuevo && !x.existente)) {
       const l = await store.insert('Lote', { ...i.nuevo, stock_actual: 0, proveedor_id: proveedorId });
       i.lote_id = l.lote_id; creados.push(l);
     }
@@ -100,13 +107,7 @@ const crearCompras = async ({ store, body, user, ip, audit }) => {
       if (m && m.proveedor_id == null) await store.update('Medicamento', m.medicamento_id, { proveedor_id: proveedorId });
     }
   } catch (e) { advertencias.push(`No se pudo actualizar el proveedor de los lotes: ${e.message}`); }
-  if (orden) {
-    try {
-      await store.update('OrdenReposicion', orden.orden_id, { estado: 'RECIBIDA', compra_id: res.compra_id });
-      await audit(user.usuario_id, 'ORDEN_RECIBIDA', 'OrdenReposicion', orden.orden_id, `Compra #${res.compra_id}`);
-    } catch (e) { advertencias.push(`La compra se registró, pero no se pudo cerrar la orden #${orden.orden_id}: ${e.message}`); }
-  }
-  return { status: 201, data: { ...res, lotes_creados: creados.map((l) => l.lote_id), orden_id: orden ? orden.orden_id : null, advertencias } };
+  return { status: 201, data: { ...res, lotes_creados: creados.map((l) => l.lote_id), lotes_existentes: items.filter((i) => i.existente).map((i) => i.lote_id), advertencias } };
 };
 
 module.exports = { listarCompras, obtenerCompras, crearCompras };

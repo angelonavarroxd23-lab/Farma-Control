@@ -1,6 +1,7 @@
 'use strict';
 // Verifica la conexión y la estructura esperada: 17 tablas, 28 FK, procedimientos, vistas, índices filtrados y datos iniciales.
 const { conectar, config } = require('./db-lib');
+// OrdenReposicion y DetalleOrdenReposicion se conservan como tablas históricas (versión 2.3: la aplicación ya no las usa).
 const TABLAS = ['Rol', 'Usuario', 'AuditoriaOperacion', 'Cliente', 'Proveedor', 'Categoria', 'Medicamento', 'Receta', 'Lote', 'Compra', 'DetalleCompra', 'Venta', 'DetalleVenta', 'MovimientoStock', 'DetalleReceta', 'OrdenReposicion', 'DetalleOrdenReposicion'];
 const SPS = ['sp_RegistrarCompra', 'sp_RegistrarVenta', 'sp_AnularVenta'];
 const VISTAS = ['vw_StockMedicamento', 'vw_AlertasLote', 'vw_VentasDiarias', 'vw_Kardex', 'vw_VentaDetalle'];
