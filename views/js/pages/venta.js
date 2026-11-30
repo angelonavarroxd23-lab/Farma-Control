@@ -2,18 +2,20 @@ import { api, qs } from '../api.js';
 import { h, money, title, fdate, toast, debounce, estadoLote } from '../ui.js';
 import { openConstancia } from './ventas.js';
 import { nuevaReceta } from './recetaForm.js';
+import { nuevoClienteDialog } from './maestros.js';
 
 // CU-05 Registrar venta. La interfaz solo ayuda; las reglas (stock, vencimiento, receta) las aplica el servidor.
 export async function render(el, ctx) {
   const [clientes] = await Promise.all([api.get('/api/clientes')]);
   let lotes = []; let cart = []; let recetas = []; let recDetalle = null;
+  const cliOpts = () => clientes.map((c) => `<option value="${c.cliente_id}" data-tipo="${h(c.tipo_documento)}">${h(c.nombre_razon_social)} · ${h(c.tipo_documento)} ${h(c.numero_documento)}</option>`).join('');
   el.innerHTML = title('Nueva venta', 'Seleccione cliente, productos por lote y tipo de comprobante.') + `
   <div class="gridSale">
     <div class="panel"><h3>Productos disponibles</h3>
       <div class="actions"><input class="input" id="q" placeholder="Buscar medicamento, SKU o lote…" aria-label="Buscar producto"></div>
       <div id="lotes"></div></div>
     <section class="ticket" aria-label="Ticket de venta"><h3>Ticket de venta</h3><div class="ticketHead">FarmaControl · Caja<br>Constancia interna, sin valor tributario</div><div data-error></div>
-      <div class="field"><label for="cli">Cliente</label><select class="input" id="cli">${clientes.map((c) => `<option value="${c.cliente_id}" data-tipo="${h(c.tipo_documento)}">${h(c.nombre_razon_social)} · ${h(c.tipo_documento)} ${h(c.numero_documento)}</option>`).join('')}</select></div>
+      <div class="field"><label for="cli">Cliente</label><div class="inlineRow medRow"><select class="input" id="cli">${cliOpts()}</select>${ctx.can('clientes:write') ? '<button class="btn small" type="button" id="newCli">+ Nuevo cliente</button>' : ''}</div></div>
       <div class="field"><label for="tipo">Comprobante</label><select class="input" id="tipo"><option>BOLETA</option><option>FACTURA</option></select><span class="hint">La factura requiere un cliente con RUC.</span></div>
       <div class="field" id="recetaBox"><label for="rec">Receta registrada</label>
         <div class="inlineRow"><select class="input" id="rec"></select>${ctx.can('recetas:create') ? '<button class="btn small" type="button" id="newRec">+ Nueva receta</button>' : ''}</div>
@@ -89,6 +91,9 @@ export async function render(el, ctx) {
   $('#q').addEventListener('input', debounce(loadLotes));
   $('#rec').addEventListener('change', () => drawReceta().catch((x) => toast(x.message, 'error')));
   $('#newRec')?.addEventListener('click', () => nuevaReceta({ clientes, clienteId: Number($('#cli').value), onCreated: async (r) => { await loadRecetas(r.receta_id); } }).catch((x) => toast(x.message, 'error')));
+  // + Nuevo cliente (Administrador y Cajero): el cliente queda seleccionado y el carrito no se pierde.
+  $('#newCli')?.addEventListener('click', () => nuevoClienteDialog({ onCreated: async (c) => {
+    clientes.push(c); $('#cli').innerHTML = cliOpts(); $('#cli').value = String(c.cliente_id); $('#cli').dispatchEvent(new Event('change')); } }));
   $('#cli').addEventListener('change', () => { loadRecetas().catch((x) => toast(x.message, 'error')); $('#tipo').value = $('#cli').selectedOptions[0]?.dataset.tipo === 'RUC' ? $('#tipo').value : 'BOLETA'; });
   $('#confirm').addEventListener('click', async () => {
     const btn = $('#confirm'); const box = $('[data-error]'); box.innerHTML = '';

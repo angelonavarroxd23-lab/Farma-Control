@@ -1,8 +1,8 @@
 'use strict';
 // Reglas de lectura de inventario compartidas por todos los controladores de datos:
 // estado de lote, alertas y existencias agregadas por medicamento.
-const pad = (n) => String(n).padStart(2, '0');
-const todayStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const { fechaPeru } = require('./fecha');
+const todayStr = (d = new Date()) => fechaPeru(d); // «hoy» en Perú, sin depender de la zona horaria del servidor
 const addDays = (s, n) => { const d = new Date(`${s}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const daysBetween = (a, b) => Math.round((new Date(`${b}T00:00:00Z`) - new Date(`${a}T00:00:00Z`)) / 864e5);
 

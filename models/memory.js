@@ -6,9 +6,7 @@
 const { TABLES } = require('./schema');
 const { business, notFound, unique, fk } = require('./errors');
 
-const pad = (n) => String(n).padStart(2, '0');
-const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const nowStr = (d = new Date()) => `${today(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const { fechaPeru: today, ahoraPeru: nowStr } = require('./fecha'); // hora de Perú, igual que dbo.fn_AhoraPeru() en SQL Server
 const digits = (s, n) => /^[0-9]+$/.test(s) && (n == null || s.length === n);
 
 // Réplica de las restricciones CHECK del script SQL.

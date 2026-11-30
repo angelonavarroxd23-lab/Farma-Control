@@ -29,7 +29,7 @@ OK    modal vacío: muestra los campos obligatorios y no guarda
 OK    SKU duplicado: el servidor lo rechaza y el modal sigue abierto
 OK    servidor sin respuesta: mensaje claro y el modal conserva los datos
 OK    al guardar se cierra el modal
-OK    el medicamento nuevo queda seleccionado — Omeprazol UI 4UT5 — Caja x 14 cápsulas
+OK    el medicamento nuevo queda seleccionado — Omeprazol UI ZE5D — Caja x 14 cápsulas
 OK    se conservan los datos ya escritos del lote y de la compra
 OK    compra con el medicamento nuevo registrada (1 lote nuevo)
 OK    el inventario muestra 25 unidades del medicamento nuevo
@@ -38,7 +38,18 @@ OK    movimientos muestra la entrada de la compra
 OK    compras en tema oscuro
 OK    móvil (390 px): sin desplazamiento horizontal y el botón pasa debajo del selector — scrollWidth 390
 OK    móvil: el modal cabe en la pantalla
-OK    venta del medicamento nuevo después de la compra
+OK    nuevo lote: «+ Agregar nuevo medicamento» al costado del selector de medicamento
+OK    nuevo lote: el formulario no pide stock mínimo
+OK    Esc cierra solo el formulario del medicamento y conserva el del lote
+OK    nuevo lote: el medicamento creado queda seleccionado y se conservan código y vencimiento
+OK    nuevo lote creado y visible en Lotes y vencimientos
+OK    ticket: «+ Nuevo cliente» junto al selector de cliente
+OK    nuevo cliente: DNI inválido se rechaza en el formulario
+OK    nuevo cliente: queda seleccionado en el ticket y el carrito se conserva
+OK    venta del medicamento nuevo al cliente nuevo
+OK    reportes: «Hasta» es la fecha de hoy en Perú aunque el navegador esté en otra zona — 2026-11-29 / Lima 2026-11-29
+OK    reportes: las ventas de hoy figuran en la fecha de Perú
+OK    historial: la hora de la última venta es la de Perú — 29/11/2026 23:37 / Lima 2026-11-29 23:37
 OK    el químico farmacéutico no ve Compras ni Reposición
 OK    el químico no puede abrir Compras (vuelve al Resumen)
 OK    sin errores de JavaScript inesperados

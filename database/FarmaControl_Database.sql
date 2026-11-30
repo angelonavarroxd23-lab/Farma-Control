@@ -17,11 +17,14 @@
    agrega las columnas nuevas (Lote.proveedor_id, Medicamento.proveedor_id) y
    las tablas nuevas sin borrar datos; los datos de demostracion nuevos solo
    se cargan en una base nueva. Cambios respecto al script original:
+     * Version 2.3: fechas y horas en hora de Peru con dbo.fn_AhoraPeru() (valores por defecto,
+       procedimientos y vistas), aunque el servidor este en otra zona horaria; las bases existentes se
+       migran cambiando solo los DEFAULT de fecha (sin tocar filas).
      * Version 2.3: la aplicacion retira el modulo de reposicion. Las tablas
        OrdenReposicion y DetalleOrdenReposicion NO se eliminan: se conservan
        sin cambios para no perder el historial de una base existente, pero la
        aplicacion ya no las lee ni las escribe y la semilla ya no crea ordenes.
-       No hay cambios de esquema ni migracion: una base 2.1/2.2 sirve tal cual.
+       Para el modulo de reposicion no hay cambios de esquema.
      * Version 2.1: receta con detalle (medicamentos prescritos), proveedor
        en lote y medicamento, y ordenes de reposicion a proveedor.
      * Venta: fecha_anulacion, usuario_anulacion_id y motivo_anulacion
@@ -44,6 +47,17 @@ GO
 USE FarmaControlBD;
 GO
 SET NOCOUNT ON;
+GO
+
+/* Version 2.3: hora oficial del negocio = hora de Peru (UTC-5, sin horario de verano), sin depender de la
+   zona horaria del servidor (un contenedor o una maquina en la nube suele estar en UTC). La usan los valores
+   por defecto de las fechas, los procedimientos y las vistas. Se crea solo si no existe: las restricciones
+   DEFAULT que la usan impiden alterarla o borrarla por accidente. */
+IF OBJECT_ID(N'dbo.fn_AhoraPeru', N'FN') IS NULL
+    EXEC (N'CREATE FUNCTION dbo.fn_AhoraPeru() RETURNS DATETIME2(0) AS
+BEGIN
+    RETURN CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE ''SA Pacific Standard Time'');
+END');
 GO
 
 /* ------------------------- 01. Seguridad y catalogos ------------------------- */
@@ -172,7 +186,7 @@ CREATE TABLE dbo.Compra (
     compra_id        INT IDENTITY(1,1) CONSTRAINT PK_Compra PRIMARY KEY,
     proveedor_id     INT         NOT NULL,
     usuario_id       INT         NOT NULL,
-    fecha            DATETIME2(0) NOT NULL CONSTRAINT DF_Compra_Fecha DEFAULT (SYSDATETIME()),
+    fecha            DATETIME2(0) NOT NULL CONSTRAINT DF_Compra_Fecha DEFAULT (dbo.fn_AhoraPeru()),
     numero_documento VARCHAR(40) NOT NULL,
     total            DECIMAL(14,2) NOT NULL CONSTRAINT DF_Compra_Total DEFAULT (0),
     CONSTRAINT FK_Compra_Proveedor FOREIGN KEY (proveedor_id) REFERENCES dbo.Proveedor(proveedor_id),
@@ -234,7 +248,7 @@ CREATE TABLE dbo.Venta (
     cliente_id         INT          NOT NULL,
     usuario_id         INT          NOT NULL,
     receta_id          INT          NULL,
-    fecha              DATETIME2(0) NOT NULL CONSTRAINT DF_Venta_Fecha DEFAULT (SYSDATETIME()),
+    fecha              DATETIME2(0) NOT NULL CONSTRAINT DF_Venta_Fecha DEFAULT (dbo.fn_AhoraPeru()),
     tipo_comprobante   VARCHAR(10)  NOT NULL,
     numero_comprobante VARCHAR(30)  NOT NULL,
     estado             VARCHAR(12)  NOT NULL CONSTRAINT DF_Venta_Estado DEFAULT ('CONFIRMADA'),
@@ -279,7 +293,7 @@ CREATE TABLE dbo.MovimientoStock (
     venta_id      INT         NULL,
     tipo          VARCHAR(18) NOT NULL,
     cantidad      INT         NOT NULL,
-    fecha         DATETIME2(0) NOT NULL CONSTRAINT DF_MovStock_Fecha DEFAULT (SYSDATETIME()),
+    fecha         DATETIME2(0) NOT NULL CONSTRAINT DF_MovStock_Fecha DEFAULT (dbo.fn_AhoraPeru()),
     CONSTRAINT FK_Mov_Lote    FOREIGN KEY (lote_id)    REFERENCES dbo.Lote(lote_id),
     CONSTRAINT FK_Mov_Usuario FOREIGN KEY (usuario_id) REFERENCES dbo.Usuario(usuario_id),
     CONSTRAINT FK_Mov_Compra  FOREIGN KEY (compra_id)  REFERENCES dbo.Compra(compra_id),
@@ -300,9 +314,30 @@ CREATE TABLE dbo.AuditoriaOperacion (
     entidad_id   INT          NULL,
     detalle      NVARCHAR(500) NULL,
     ip           VARCHAR(45)  NULL,
-    fecha        DATETIME2(0) NOT NULL CONSTRAINT DF_Aud_Fecha DEFAULT (SYSDATETIME()),
+    fecha        DATETIME2(0) NOT NULL CONSTRAINT DF_Aud_Fecha DEFAULT (dbo.fn_AhoraPeru()),
     CONSTRAINT FK_Aud_Usuario FOREIGN KEY (usuario_id) REFERENCES dbo.Usuario(usuario_id)
 );
+GO
+
+/* Version 2.3 (migracion de bases existentes): las fechas por defecto pasan a la hora de Peru. Re-ejecutable;
+   no modifica filas existentes y es reversible (volver a DEFAULT (SYSDATETIME())). En un servidor configurado
+   con la hora de Peru el resultado es el mismo que antes. */
+DECLARE @tabla sysname, @restriccion sysname, @sqlDf nvarchar(max);
+DECLARE cDf CURSOR LOCAL FAST_FORWARD FOR
+    SELECT t, c FROM (VALUES (N'Compra', N'DF_Compra_Fecha'), (N'Venta', N'DF_Venta_Fecha'),
+                             (N'MovimientoStock', N'DF_MovStock_Fecha'), (N'AuditoriaOperacion', N'DF_Aud_Fecha')) AS v(t, c);
+OPEN cDf; FETCH NEXT FROM cDf INTO @tabla, @restriccion;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = @restriccion AND definition NOT LIKE N'%fn_AhoraPeru%')
+    BEGIN
+        SET @sqlDf = N'ALTER TABLE dbo.' + QUOTENAME(@tabla) + N' DROP CONSTRAINT ' + QUOTENAME(@restriccion) + N'; '
+                   + N'ALTER TABLE dbo.' + QUOTENAME(@tabla) + N' ADD CONSTRAINT ' + QUOTENAME(@restriccion) + N' DEFAULT (dbo.fn_AhoraPeru()) FOR fecha;';
+        EXEC sys.sp_executesql @sqlDf;
+    END
+    FETCH NEXT FROM cDf INTO @tabla, @restriccion;
+END
+CLOSE cDf; DEALLOCATE cDf;
 GO
 
 /* ------------------------- 04. Indices ------------------------- */
@@ -384,7 +419,7 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRAN;
-        DECLARE @Hoy DATE = CONVERT(DATE, SYSDATETIME());
+        DECLARE @Hoy DATE = CONVERT(DATE, dbo.fn_AhoraPeru());
         DECLARE @Bloqueados TABLE (lote_id INT PRIMARY KEY);
         INSERT @Bloqueados (lote_id)
             SELECT l.lote_id
@@ -448,7 +483,7 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRAN;
-        DECLARE @Hoy DATE = CONVERT(DATE, SYSDATETIME());
+        DECLARE @Hoy DATE = CONVERT(DATE, dbo.fn_AhoraPeru());
         -- Bloquea los lotes para impedir vender el mismo stock en paralelo.
         DECLARE @Bloqueados TABLE (lote_id INT PRIMARY KEY);
         INSERT @Bloqueados (lote_id)
@@ -551,7 +586,7 @@ BEGIN
             SELECT lote_id, @UsuarioId, @VentaId, 'REVERSO_VENTA', cantidad
             FROM dbo.DetalleVenta WHERE venta_id = @VentaId;
         UPDATE dbo.Venta
-            SET estado = 'ANULADA', fecha_anulacion = SYSDATETIME(),
+            SET estado = 'ANULADA', fecha_anulacion = dbo.fn_AhoraPeru(),
                 usuario_anulacion_id = @UsuarioId, motivo_anulacion = @Motivo
             WHERE venta_id = @VentaId;
         INSERT dbo.AuditoriaOperacion (usuario_id, accion, entidad, entidad_id, detalle, ip)
@@ -569,8 +604,8 @@ GO
 CREATE OR ALTER VIEW dbo.vw_StockMedicamento
 AS
 SELECT m.medicamento_id, m.sku, m.nombre,
-       COALESCE(SUM(CASE WHEN l.fecha_vencimiento >= CONVERT(DATE, SYSDATETIME()) THEN l.stock_actual END), 0) AS stock_vendible,
-       COALESCE(SUM(CASE WHEN l.fecha_vencimiento <  CONVERT(DATE, SYSDATETIME()) THEN l.stock_actual END), 0) AS stock_vencido
+       COALESCE(SUM(CASE WHEN l.fecha_vencimiento >= CONVERT(DATE, dbo.fn_AhoraPeru()) THEN l.stock_actual END), 0) AS stock_vendible,
+       COALESCE(SUM(CASE WHEN l.fecha_vencimiento <  CONVERT(DATE, dbo.fn_AhoraPeru()) THEN l.stock_actual END), 0) AS stock_vencido
 FROM dbo.Medicamento AS m
 LEFT JOIN dbo.Lote AS l ON l.medicamento_id = m.medicamento_id
 GROUP BY m.medicamento_id, m.sku, m.nombre;
@@ -581,9 +616,9 @@ SELECT x.lote_id, x.sku, x.nombre, x.codigo_lote, x.fecha_vencimiento, x.stock_a
 FROM (
     SELECT l.lote_id, m.sku, m.nombre, l.codigo_lote, l.fecha_vencimiento, l.stock_actual, l.stock_minimo,
            CASE
-               WHEN l.stock_actual > 0 AND l.fecha_vencimiento < CONVERT(DATE, SYSDATETIME()) THEN 'VENCIDO'
-               WHEN l.stock_actual = 0 AND l.fecha_vencimiento >= CONVERT(DATE, SYSDATETIME()) THEN 'AGOTADO'
-               WHEN l.stock_actual > 0 AND l.fecha_vencimiento <= DATEADD(DAY, 30, CONVERT(DATE, SYSDATETIME())) THEN 'POR_VENCER'
+               WHEN l.stock_actual > 0 AND l.fecha_vencimiento < CONVERT(DATE, dbo.fn_AhoraPeru()) THEN 'VENCIDO'
+               WHEN l.stock_actual = 0 AND l.fecha_vencimiento >= CONVERT(DATE, dbo.fn_AhoraPeru()) THEN 'AGOTADO'
+               WHEN l.stock_actual > 0 AND l.fecha_vencimiento <= DATEADD(DAY, 30, CONVERT(DATE, dbo.fn_AhoraPeru())) THEN 'POR_VENCER'
                WHEN l.stock_actual > 0 AND l.stock_actual <= l.stock_minimo THEN 'STOCK_BAJO'
            END AS alerta
     FROM dbo.Lote AS l
@@ -624,7 +659,7 @@ GO
    muestren estados reales. Usuarios: ver README.md (credenciales de PRUEBA). */
 IF NOT EXISTS (SELECT 1 FROM dbo.Rol)
 BEGIN
-    DECLARE @Hoy DATE = CONVERT(DATE, SYSDATETIME());
+    DECLARE @Hoy DATE = CONVERT(DATE, dbo.fn_AhoraPeru());
 
     INSERT dbo.Rol (nombre, descripcion) VALUES
         (N'Administrador',        N'Gestiona usuarios, reportes, anulaciones y configuracion'),

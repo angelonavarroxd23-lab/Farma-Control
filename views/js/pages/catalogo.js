@@ -1,6 +1,6 @@
 import { api, qs } from '../api.js';
-import { h, money, title, fdate, table, badge, estadoLote, formDialog, confirmDialog, modal, toast, debounce, ALERTA } from '../ui.js';
-import { medFields, validarMedicamento } from './medicamentoForm.js';
+import { h, money, title, fdate, table, badge, estadoLote, formDialog, confirmDialog, modal, toast, debounce, today, ALERTA } from '../ui.js';
+import { medFields, validarMedicamento, nuevoMedicamentoDialog } from './medicamentoForm.js';
 
 // CU-03 Consultar medicamentos y CU-08 Gestionar medicamentos, lotes, categorías y presentaciones.
 export async function render(el, ctx) {
@@ -54,7 +54,7 @@ export async function render(el, ctx) {
   }
 
   async function showLotes() {
-    view().innerHTML = `<div class="panel"><div class="actions"><div class="filters"><input class="input" id="q" placeholder="Buscar por medicamento, SKU o lote…" aria-label="Buscar lote"><select class="input" id="al" aria-label="Filtrar por estado"><option value="">Todos los estados</option>${Object.entries(ALERTA).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div></div><div id="tbl"></div></div>`;
+    view().innerHTML = `<div class="panel"><div class="actions"><div class="filters"><input class="input" id="q" placeholder="Buscar por medicamento, SKU o lote…" aria-label="Buscar lote"><select class="input" id="al" aria-label="Filtrar por estado"><option value="">Todos los estados</option>${Object.entries(ALERTA).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>${canW ? '<button class="btn primary" id="newLote">+ Nuevo lote</button>' : ''}</div><div id="tbl"></div></div>`;
     async function load() {
       const rows = await api.get('/api/lotes' + qs({ q: $('#q').value, alerta: $('#al').value }));
       $('#tbl').innerHTML = table([
@@ -65,11 +65,43 @@ export async function render(el, ctx) {
       view().__rows = rows;
     }
     $('#q').addEventListener('input', debounce(load)); $('#al').addEventListener('change', load);
+    $('#newLote')?.addEventListener('click', () => nuevoLote(load).catch((x) => toast(x.message, 'error')));
     view().onclick = (e) => { const ed = e.target.closest('[data-edit]'); if (!ed) return;
       const l = view().__rows.find((x) => x.lote_id === Number(ed.dataset.edit));
       formDialog({ title: `Editar lote ${l.codigo_lote}`, fields: [{ name: 'fecha_vencimiento', label: 'Fecha de vencimiento', type: 'date', req: true }, { name: 'stock_minimo', label: 'Stock mínimo (umbral de alerta)', type: 'number', min: 0, req: true, hint: 'Con esta cantidad o menos, el lote aparece en Alertas como stock bajo.' }], values: l,
         onSubmit: async (v) => { await api.patch(`/api/lotes/${l.lote_id}`, v); toast('Lote actualizado.'); await load(); } }); };
     await load();
+  }
+
+  // Nuevo lote con selección del medicamento y, a su costado, «+ Agregar nuevo medicamento» (versión 2.3). El medicamento
+  // creado queda seleccionado y no se pierden el código ni el vencimiento ya escritos. El stock inicia en 0 y el mínimo en 5.
+  async function nuevoLote(after) {
+    const meds = (await api.get('/api/medicamentos?activo=true')).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const opts = () => `<option value="">Seleccionar medicamento…</option>${meds.map((m) => `<option value="${m.medicamento_id}">${h(m.nombre)} — ${h(m.presentacion)}</option>`).join('')}`;
+    const mm = modal({ title: 'Nuevo lote', wide: true, body: `<form novalidate class="formGrid"><div data-error></div>
+      <div class="field" style="grid-column:1/-1"><label for="nl_med">Medicamento *</label><div class="inlineRow medRow"><select class="input" id="nl_med" required>${opts()}</select><button class="btn small" type="button" id="nl_newMed">+ Agregar nuevo medicamento</button></div></div>
+      <div class="field"><label for="nl_cod">Código de lote *</label><input class="input" id="nl_cod" maxlength="60" required></div>
+      <div class="field"><label for="nl_ven">Fecha de vencimiento *</label><input class="input" id="nl_ven" type="date" min="${today()}" required></div>
+      <span class="hint" style="grid-column:1/-1">El lote empieza con stock 0 y stock mínimo de alerta 5 (se ajusta con Editar). Las unidades ingresan al registrar una compra con el mismo código y vencimiento.</span></form>`,
+      footer: '<button class="btn" data-close type="button">Cancelar</button><button class="btn primary" data-submit type="button">Crear lote</button>' });
+    const q = (s) => mm.el.querySelector(s);
+    q('#nl_newMed').addEventListener('click', () => nuevoMedicamentoDialog({ proveedorId: null, onCreated: async (m) => {
+      meds.push(m); meds.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')); q('#nl_med').innerHTML = opts(); q('#nl_med').value = String(m.medicamento_id); q('#nl_cod').focus(); } }));
+    const enviar = async () => {
+      const btn = q('[data-submit]'); const box = q('[data-error]'); box.innerHTML = '';
+      const v = { medicamento_id: Number(q('#nl_med').value), codigo_lote: q('#nl_cod').value.trim(), fecha_vencimiento: q('#nl_ven').value };
+      const det = [];
+      if (!v.medicamento_id) det.push('Medicamento: seleccione uno o agréguelo con «+ Agregar nuevo medicamento».');
+      if (!v.codigo_lote) det.push('Código de lote: es obligatorio.');
+      if (!v.fecha_vencimiento) det.push('Fecha de vencimiento: es obligatoria.'); else if (v.fecha_vencimiento < today()) det.push('Fecha de vencimiento: no puede ser pasada.');
+      if (det.length) { box.innerHTML = `<div class="formError" role="alert">Revise los datos del lote.<ul>${det.map((d) => `<li>${h(d)}</li>`).join('')}</ul></div>`; return; }
+      btn.disabled = true;
+      try { await api.post('/api/lotes', v); toast('Lote creado con stock 0. Para ingresar unidades registre una compra con el mismo código y vencimiento.'); mm.close(); await after(); }
+      catch (e) { const l = (e.details || []).map((d) => `<li>${h(d)}</li>`).join(''); box.innerHTML = `<div class="formError" role="alert">${h(e.message)}${l ? `<ul>${l}</ul>` : ''}</div>`; }
+      finally { btn.disabled = false; }
+    };
+    q('[data-submit]').addEventListener('click', enviar);
+    q('form').addEventListener('submit', (e) => { e.preventDefault(); enviar(); });
   }
 
   async function showCat() {

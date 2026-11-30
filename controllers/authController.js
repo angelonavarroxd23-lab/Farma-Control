@@ -1,4 +1,5 @@
 'use strict';
+const { ahoraPeru, ZONA_HORARIA } = require('../models/fecha');
 const { AppError, validation } = require('../models/errors');
 const { hashPassword, verifyPassword, passwordPolicyError } = require('../lib/auth/password');
 const { pub } = require('./presenters');
@@ -10,7 +11,7 @@ const MAX_ATTEMPTS = 5, WINDOW_MS = 15 * 60 * 1000;
 
 const estadoServicio = async ({ store, config }) => {
   await store.ping();
-  return { status: 'ok', driver: store.kind, hora_servidor: new Date().toISOString() };
+  return { status: 'ok', driver: store.kind, hora_servidor: new Date().toISOString(), hora_peru: ahoraPeru(), zona_horaria: ZONA_HORARIA };
 };
 
 const iniciarSesion = async (ctx) => {

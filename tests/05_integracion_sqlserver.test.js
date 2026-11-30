@@ -151,3 +151,13 @@ test('SQL-16 lote sin stock mínimo en el alta (queda 5) y compra que reutiliza 
   assert.equal((await compra(t.addDays(400))).status, 409);
   assert.equal(await stockSql(l), 7);
 });
+test('SQL-17 la base usa la hora de Perú (dbo.fn_AhoraPeru, UTC−5) en las fechas por defecto aunque el servidor esté en otra zona', { skip }, async () => {
+  const [z] = await q('SELECT DATEDIFF(MINUTE, SYSUTCDATETIME(), dbo.fn_AhoraPeru()) m');
+  assert.ok(Math.abs(z.m + 300) <= 1, `diferencia con UTC: ${z.m} min`);
+  const [d] = await q("SELECT COUNT(*) c FROM sys.default_constraints WHERE name IN ('DF_Compra_Fecha','DF_Venta_Fecha','DF_MovStock_Fecha','DF_Aud_Fecha') AND definition LIKE '%fn_AhoraPeru%'");
+  assert.equal(d.c, 4);
+  const m = await t.crearMedicamento(); const l = await t.crearLote(m, { stock: 3 }); const c = await t.crearCliente();
+  const r = await venta(c, [{ lote_id: l.lote_id, cantidad: 1 }]); assert.equal(r.status, 201);
+  const [v] = await q('SELECT DATEDIFF(MINUTE, fecha, dbo.fn_AhoraPeru()) m FROM dbo.Venta WHERE venta_id=@v', { v: [sql.Int, r.data.venta_id] });
+  assert.ok(Math.abs(v.m) <= 3, `la venta quedó a ${v.m} min de la hora de Perú`);
+});

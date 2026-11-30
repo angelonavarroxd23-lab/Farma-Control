@@ -41,7 +41,7 @@ test('CLI-06 el administrador elimina un cliente sin historial; el cajero no pue
 });
 test('CLI-07 no se elimina un cliente con ventas o recetas (409) y sus datos siguen intactos', async () => {
   const admin = await t.login('admin'); const c = await t.crearCliente();
-  const hoy = new Date().toISOString().slice(0, 10); const fin = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const hoy = t.addDays(0); const fin = t.addDays(30);
   const rec = await t.call('POST', '/api/recetas', { cliente_id: c.cliente_id, numero_receta: 'RX-DEL-' + t.digits(6), nombre_prescriptor: 'Dr. Prueba', fecha_emision: hoy, fecha_vencimiento: fin }, admin);
   assert.equal(rec.status, 201);
   const r = await t.call('DELETE', `/api/clientes/${c.cliente_id}`, undefined, admin);

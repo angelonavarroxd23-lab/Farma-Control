@@ -2,14 +2,14 @@
 // Recorrido de la interfaz 2.3 con Chromium (Playwright): comprobaciones de los cambios de la versión 2.3 (compras sin
 // reposición, lote sin stock mínimo, costo de compra unitario y «+ Agregar nuevo medicamento») y regresión del resto,
 // con las capturas usadas en el Informe y el Manual.
-// Ejecución: PORT=3116 node scripts/start-memory.js  (modo demostración, datos en memoria, SIN SQL Server)
+// Ejecución: TZ=UTC PORT=3116 node scripts/start-memory.js  (modo demostración, datos en memoria, SIN SQL Server; servidor en UTC a propósito)
 //            node docs/evidencias/recorrido_ui_v23_capturas.js http://localhost:3116/ docs/capturas_v23/sistema
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://localhost:3116/'; const OUT = process.argv[3] || 'docs/capturas_v23/sistema';
 const log = []; const ok = (name, cond, extra = '') => { log.push(`${cond ? 'OK   ' : 'FALLO'} ${name}${extra ? ' — ' + extra : ''}`); };
 (async () => {
   const b = await chromium.launch(); const errs = []; let simulandoCaida = false;
-  const nueva = async () => { const c = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage();
+  const nueva = async (extra = {}) => { const c = await b.newContext({ viewport: { width: 1440, height: 900 }, ...extra }); const p = await c.newPage();
     p.on('pageerror', (e) => errs.push('pageerror ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/40[01349]|422/.test(m.text()) && !(simulandoCaida && /ERR_CONNECTION_REFUSED/.test(m.text()))) errs.push(m.text()); });
     p.on('response', (r) => { if (r.status() >= 500) errs.push(`HTTP ${r.status()} ${r.url()}`); if (r.status() === 404 && r.url().includes('/api/')) errs.push(`HTTP 404 ${r.url()}`); });
     p.on('requestfailed', (r) => { if (!r.url().includes('/api/medicamentos') || r.method() !== 'POST') errs.push(`petición fallida ${r.method()} ${r.url()}`); }); return p; };
@@ -145,10 +145,52 @@ const log = []; const ok = (name, cond, extra = '') => { log.push(`${cond ? 'OK 
   await p.click('#newMed'); await p.waitForSelector('.modal [name=sku]'); await shot('39_nuevo_medicamento_movil');
   ok('móvil: el modal cabe en la pantalla', (await p.evaluate(() => document.documentElement.scrollWidth)) <= 390); await p.keyboard.press('Escape');
 
-  // Cajero: vende el medicamento comprado (regresión de ventas después de la compra)
+  // Nuevo lote desde «Lotes y vencimientos» con «+ Agregar nuevo medicamento» al costado del selector (diálogos anidados)
+  await p.setViewportSize({ width: 1440, height: 900 }); await go('#/medicamentos'); await p.getByText('Lotes y vencimientos').click(); await p.waitForSelector('#newLote'); await p.click('#newLote'); await p.waitForSelector('#nl_med');
+  const s1 = await p.locator('#nl_med').boundingBox(), b1 = await p.locator('#nl_newMed').boundingBox();
+  ok('nuevo lote: «+ Agregar nuevo medicamento» al costado del selector de medicamento', b1 && s1 && Math.abs(b1.y - s1.y) < 12 && b1.x > s1.x + s1.width - 2);
+  ok('nuevo lote: el formulario no pide stock mínimo', (await p.locator('.modal [name=stock_minimo]').count()) === 0);
+  const codL = 'NL-' + stamp.slice(-5); await p.fill('#nl_cod', codL); await p.fill('#nl_ven', ven2); await shot('42_nuevo_lote_con_boton');
+  await p.click('#nl_newMed'); await p.waitForSelector('.modal [name=sku]'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  ok('Esc cierra solo el formulario del medicamento y conserva el del lote', (await p.locator('.modal').count()) === 1 && (await p.inputValue('#nl_cod')) === codL);
+  await p.click('#nl_newMed'); await p.waitForSelector('.modal [name=sku]');
+  const nomL = 'Losartán UI ' + stamp.slice(-4);
+  await p.fill('.modal [name=sku]', 'UIL-' + stamp); await p.fill('.modal [name=nombre]', nomL); await p.fill('.modal [name=presentacion]', 'Caja x 30 tabletas');
+  await p.selectOption('.modal [name=categoria_id]', { index: 1 }); await p.fill('.modal [name=precio_venta]', '9.50'); await p.locator('.modal [data-submit]').last().click(); await p.waitForTimeout(700);
+  ok('nuevo lote: el medicamento creado queda seleccionado y se conservan código y vencimiento', (await p.evaluate(() => document.querySelector('#nl_med').selectedOptions[0].textContent)).includes(nomL) && (await p.inputValue('#nl_cod')) === codL && (await p.inputValue('#nl_ven')) === ven2);
+  await shot('43_nuevo_lote_medicamento_seleccionado');
+  await p.locator('.modal [data-submit]').click(); await p.waitForTimeout(800);
+  ok('nuevo lote creado y visible en Lotes y vencimientos', (await p.locator('.modal').count()) === 0 && (await p.locator('#tbl tr', { hasText: codL }).count()) === 1);
+
+  // Cajero: «+ Nuevo cliente» en el ticket de venta sin perder el carrito, y venta del medicamento comprado
   p = await nueva(); await login('cajero@farmacontrol.local', 'Cajero#2026Fc'); await go('#/venta'); await p.waitForSelector('#lotes table');
   await p.fill('#q', nombreNuevo); await p.waitForTimeout(900); await p.locator('[data-qty]').first().fill('2'); await p.locator('[data-add]').first().click(); await p.waitForTimeout(400);
-  await p.click('#confirm'); await p.waitForTimeout(1200); ok('venta del medicamento nuevo después de la compra', await p.locator('.receipt').count() > 0);
+  const sc = await p.locator('#cli').boundingBox(), bc = await p.locator('#newCli').boundingBox();
+  ok('ticket: «+ Nuevo cliente» junto al selector de cliente', !!bc && Math.abs(bc.y - sc.y) < 40);
+  const carrito = await p.locator('#cart').innerText();
+  await p.click('#newCli'); await p.waitForSelector('.modal [name=numero_documento]');
+  await p.fill('.modal [name=numero_documento]', '123'); await p.fill('.modal [name=nombre_razon_social]', 'X'); await p.click('.modal [data-submit]'); await p.waitForTimeout(300);
+  ok('nuevo cliente: DNI inválido se rechaza en el formulario', /8 dígitos/.test(await p.locator('.modal .formError').innerText()));
+  const dniN = String(Date.now()).slice(-8); const nomC = 'Cliente Ticket ' + stamp.slice(-4);
+  await p.fill('.modal [name=numero_documento]', dniN); await p.fill('.modal [name=nombre_razon_social]', nomC); await p.fill('.modal [name=telefono]', '987111222'); await shot('40_venta_nuevo_cliente');
+  await p.click('.modal [data-submit]'); await p.waitForTimeout(800);
+  ok('nuevo cliente: queda seleccionado en el ticket y el carrito se conserva', (await p.evaluate(() => document.querySelector('#cli').selectedOptions[0].textContent)).includes(nomC) && (await p.locator('#cart').innerText()) === carrito);
+  await shot('41_venta_cliente_seleccionado');
+  await p.click('#confirm'); await p.waitForTimeout(1200); ok('venta del medicamento nuevo al cliente nuevo', await p.locator('.receipt').count() > 0 && new RegExp(nomC).test(await p.locator('.receipt').innerText()));
+  await p.locator('#modalRoot [data-close]').first().click().catch(() => {});
+
+  // Hora de Perú: navegador en Tokio y servidor en UTC (TZ=UTC al iniciar la demostración); fechas y horas deben ser las de Lima
+  const lima = (o) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', hourCycle: 'h23', ...o }).format(new Date());
+  const hoyLima = lima({ year: 'numeric', month: '2-digit', day: '2-digit' });
+  p = await nueva({ timezoneId: 'Asia/Tokyo' }); await login('admin@farmacontrol.local', 'Admin#2026Fc'); await go('#/reportes'); await p.waitForSelector('#a');
+  ok('reportes: «Hasta» es la fecha de hoy en Perú aunque el navegador esté en otra zona', (await p.inputValue('#a')) === hoyLima && (await p.inputValue('#d')) === hoyLima.slice(0, 8) + '01', `${await p.inputValue('#a')} / Lima ${hoyLima}`);
+  await p.click('#go'); await p.waitForTimeout(700); await shot('44_reportes_hora_peru');
+  ok('reportes: las ventas de hoy figuran en la fecha de Perú', new RegExp(hoyLima.slice(8, 10) + '/' + hoyLima.slice(5, 7)).test(await p.locator('.chart').innerText()));
+  await go('#/ventas'); await p.waitForTimeout(600);
+  const hhmm = lima({ hour: '2-digit', minute: '2-digit' }); const primera = await p.locator('#content tbody tr').first().innerText();
+  const [hh, mi] = hhmm.split(':').map(Number); const enTabla = (primera.match(/(\d\d):(\d\d)/) || []).slice(1).map(Number);
+  ok('historial: la hora de la última venta es la de Perú', enTabla.length === 2 && Math.abs((hh * 60 + mi) - (enTabla[0] * 60 + enTabla[1])) <= 5, `${primera.match(/\d\d\/\d\d\/\d{4} \d\d:\d\d/)?.[0]} / Lima ${hoyLima} ${hhmm}`);
+  await shot('45_historial_hora_peru');
 
   // Químico farmacéutico: sin Compras ni Reposición
   p = await nueva(); await login('quimico@farmacontrol.local', 'Quimico#2026Fc');

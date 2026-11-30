@@ -3,7 +3,8 @@ export const h = (s) => String(s ?? '').replace(/[&<>"']/g, (x) => ({ '&': '&amp
 export const money = (n) => 'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const fdate = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '');
 export const fdt = (s) => (s ? `${fdate(s)} ${String(s).slice(11, 16)}` : '');
-export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// «Hoy» según la hora de Perú (America/Lima), aunque el navegador esté configurado en otra zona horaria.
+export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 export const title = (t, s) => `<h2>${h(t)}</h2><p class="sub">${h(s)}</p>`;
 
 let toastTimer;
@@ -32,7 +33,7 @@ export function modal({ title: t, body, footer = '', wide = false, onClose }) {
   root.appendChild(ov);
   const prev = document.activeElement;
   const close = () => { ov.remove(); document.removeEventListener('keydown', esc); prev?.focus?.(); onClose?.(); };
-  const esc = (e) => { if (e.key === 'Escape') close(); };
+  const esc = (e) => { if (e.key === 'Escape' && root.lastElementChild === ov) close(); }; // con diálogos anidados, Esc cierra solo el de arriba
   document.addEventListener('keydown', esc);
   ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
   ov.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));

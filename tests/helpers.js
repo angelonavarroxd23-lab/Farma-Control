@@ -12,7 +12,9 @@ const SUFFIX = Date.now().toString(36).slice(-6).toUpperCase();
 let counter = 0;
 const uid = (p = 'T') => `${p}${SUFFIX}${++counter}`;
 const digits = (n) => { let s = ''; while (s.length < n) s += Math.floor(Math.random() * 10); return s; };
-const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// Fechas relativas a «hoy» en Perú (la hora del negocio), aunque la máquina de pruebas esté en UTC.
+const { fechaPeru } = require('../models/fecha');
+const addDays = (n) => { const d = new Date(`${fechaPeru()}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 async function boot() {
   const driver = (process.env.DB_DRIVER || 'memory').toLowerCase();
