@@ -161,3 +161,13 @@ test('SQL-17 la base usa la hora de Perú (dbo.fn_AhoraPeru, UTC−5) en las fec
   const [v] = await q('SELECT DATEDIFF(MINUTE, fecha, dbo.fn_AhoraPeru()) m FROM dbo.Venta WHERE venta_id=@v', { v: [sql.Int, r.data.venta_id] });
   assert.ok(Math.abs(v.m) <= 3, `la venta quedó a ${v.m} min de la hora de Perú`);
 });
+test('SQL-18 migración 2.3 en una base existente: el script re-ejecutado cambia solo el DEFAULT de fecha a la hora de Perú y no toca filas', { skip }, async () => {
+  const contar = async () => (await q('SELECT (SELECT COUNT(*) FROM dbo.Venta) v, (SELECT COUNT(*) FROM dbo.Compra) c, (SELECT COUNT(*) FROM dbo.MovimientoStock) m'))[0];
+  await q('ALTER TABLE dbo.AuditoriaOperacion DROP CONSTRAINT DF_Aud_Fecha; ALTER TABLE dbo.AuditoriaOperacion ADD CONSTRAINT DF_Aud_Fecha DEFAULT (SYSDATETIME()) FOR fecha;'); // como una base 2.2
+  const antes = await contar();
+  const r = require('node:child_process').spawnSync(process.execPath, [require('node:path').join(__dirname, '..', 'scripts', 'db-setup.js')], { env: process.env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr || r.stdout);
+  const [d] = await q("SELECT definition d FROM sys.default_constraints WHERE name = 'DF_Aud_Fecha'");
+  assert.match(d.d, /fn_AhoraPeru/);
+  assert.deepEqual(await contar(), antes);
+});
