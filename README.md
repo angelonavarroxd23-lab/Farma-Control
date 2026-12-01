@@ -8,6 +8,8 @@ Detalle, estado de cada requerimiento, pruebas y evidencias en [`docs/REVISION_3
 4. Ya existían desde 2.3 y se volvieron a comprobar: módulo Reposición retirado, «+ Agregar nuevo medicamento» en *Nuevo lote* y «+ Nuevo cliente» en el ticket de *Nueva venta* (sin duplicados).
 5. **Windows sin permisos de administrador:** [`INSTALACION_LOCAL.md`](INSTALACION_LOCAL.md), `configurar-farmacontrol.bat`, `iniciar-farmacontrol.bat` y `detener-farmacontrol.bat` (Node portable), `scripts/crear-env.js` y `npm run test:sqlserver:local` (pruebas en una base aparte, `FarmaControlBD_Pruebas`).
 
+**Verificación de la revisión:** [CI 46557225893](https://github.com/angelonavarroxd23-lab/Farma-Control/actions/runs/46557225893) — **96/96 contra SQL Server 2022** (contenedor) y **96/96 en Windows con SQL Server Express LocalDB** (autenticación de Windows, base aislada), scripts `.bat` de inicio y detención correctos; en memoria 78 aprobadas + 18 omitidas en cuatro zonas horarias; recorrido de interfaz 34/34 y regresión 2.3 55/55. Evidencias en `docs/evidencias/*revision_30nov*`.
+
 ## Novedades de la versión 2.3 (29-nov-2026)
 Simplificación de compras e inventario. Detalle técnico, decisiones y límites en [`docs/MEJORAS_V2_3.md`](docs/MEJORAS_V2_3.md).
 1. **Compras más simples:** el formulario ya no tiene el botón «Lote existente», el campo «Orden de reposición» ni el campo «Stock mínimo (umbral de alerta)». En cada línea se elige el medicamento y se indican el código y el vencimiento del lote. Si ese medicamento ya tiene un lote con el mismo código y vencimiento (por ejemplo, creado en *Medicamentos y lotes*), las unidades se suman a ese lote; si el código coincide pero la fecha no, la compra se rechaza (409) sin cambios.
