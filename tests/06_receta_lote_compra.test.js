@@ -1,6 +1,7 @@
 'use strict';
-// Versión 2.1: receta con detalle registrada en caja, lote y proveedor creados desde la compra,
-// FEFO en la venta y órdenes de reposición a proveedores. Se ejecuta con ambos controladores de datos.
+// Versión 2.1: receta con detalle registrada en caja, lote y proveedor creados desde la compra y FEFO en la venta.
+// Versión 2.3: compra sin órdenes de reposición (módulo retirado), lote sin stock mínimo en el alta, costo de compra
+// unitario y alta de medicamentos desde la compra. Se ejecuta con ambos controladores de datos.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { boot } = require('./helpers');
@@ -119,47 +120,74 @@ test('COM-08 el proveedor se puede crear y asignar como habitual del medicamento
   assert.equal((await t.call('PATCH', `/api/medicamentos/${m.medicamento_id}`, { proveedor_id: 999999 }, tk)).status, 409);
 });
 
-// ---------- Reposición ----------
-test('ORD-01 sugerencias: aparecen los medicamentos agotados o bajo mínimo y no los abastecidos; proveedor habitual', async () => {
-  const bajo = await t.crearMedicamento(); const lleno = await t.crearMedicamento(); const p = await t.proveedor(); const tk = await t.login('almacen');
-  await t.crearLote(bajo, { stock: 3, minimo: 5 }); await t.crearLote(lleno, { stock: 100, minimo: 5 });
-  await t.call('PATCH', `/api/medicamentos/${bajo.medicamento_id}`, { proveedor_id: p.proveedor_id }, tk);
-  const s = (await t.call('GET', '/api/reposicion/sugerencias', undefined, tk)).data;
-  const x = s.find((e) => e.medicamento_id === bajo.medicamento_id);
-  assert.ok(x); assert.equal(x.proveedor_id, p.proveedor_id); assert.equal(x.motivo, 'STOCK_BAJO'); assert.equal(x.cantidad_sugerida, 7); // max(5*2-3, 5)
-  assert.ok(!s.some((e) => e.medicamento_id === lleno.medicamento_id));
-});
-test('ORD-02 crear, listar y consultar una orden; validaciones y permisos', async () => {
+// ---------- Versión 2.3: compras sin reposición, lote simplificado y alta de medicamento desde la compra ----------
+const compraLote = (p, nl, extra = {}, tk) => t.call('POST', '/api/compras', { proveedor_id: p.proveedor_id, numero_documento: t.uid('F'), items: [{ nuevo_lote: nl, cantidad: 4, costo_unitario: 2.5 }], ...extra }, tk);
+
+test('COM-11 la compra no depende de órdenes de reposición y las rutas de reposición ya no existen (404)', async () => {
   const m = await t.crearMedicamento(); const p = await t.proveedor(); const tk = await t.login('almacen');
-  const body = { proveedor_id: p.proveedor_id, observacion: 'Urgente', items: [{ medicamento_id: m.medicamento_id, cantidad: 12 }] };
-  assert.equal((await t.call('POST', '/api/ordenes', body, await t.login('cajero'))).status, 403);
-  for (const bad of [{ ...body, items: [] }, { ...body, proveedor_id: 999999 }, { ...body, items: [{ medicamento_id: m.medicamento_id, cantidad: 0 }] }, { ...body, items: [{ medicamento_id: m.medicamento_id, cantidad: 1 }, { medicamento_id: m.medicamento_id, cantidad: 2 }] }])
-    assert.ok([400].includes((await t.call('POST', '/api/ordenes', bad, tk)).status));
-  const r = await t.call('POST', '/api/ordenes', body, tk);
-  assert.equal(r.status, 201); assert.equal(r.data.estado, 'PENDIENTE'); assert.equal(r.data.detalle[0].cantidad_solicitada, 12); assert.equal(r.data.proveedor, p.razon_social);
-  const lista = (await t.call('GET', '/api/ordenes?estado=PENDIENTE', undefined, tk)).data.find((o) => o.orden_id === r.data.orden_id);
-  assert.equal(lista.items, 1); assert.equal(lista.unidades, 12);
-  const s = (await t.call('GET', '/api/reposicion/sugerencias', undefined, tk)).data.find((e) => e.medicamento_id === m.medicamento_id);
-  assert.equal(s.orden_pendiente.orden_id, r.data.orden_id); // ya solicitado
+  const r = await compraLote(p, { medicamento_id: m.medicamento_id, codigo_lote: t.uid('NL'), fecha_vencimiento: t.addDays(90) }, {}, tk);
+  assert.equal(r.status, 201); assert.equal(r.data.orden_id, undefined);
+  const r2 = await compraLote(p, { medicamento_id: m.medicamento_id, codigo_lote: t.uid('NL'), fecha_vencimiento: t.addDays(90) }, { orden_id: 123456 }, tk);
+  assert.equal(r2.status, 201); // un orden_id enviado por un cliente antiguo se ignora: ya no se valida ni se exige
+  const admin = await t.login('admin');
+  for (const [met, ruta] of [['GET', '/api/reposicion/sugerencias'], ['GET', '/api/ordenes'], ['GET', '/api/ordenes/1'], ['POST', '/api/ordenes'], ['POST', '/api/ordenes/1/anular']])
+    assert.equal((await t.call(met, ruta, met === 'POST' ? {} : undefined, admin)).status, 404, `${met} ${ruta}`);
 });
-test('ORD-03 al registrar la compra asociada la orden pasa a RECIBIDA con su compra; no se reutiliza ni se anula', async () => {
-  const m = await t.crearMedicamento(); const l = await t.crearLote(m); const p = await t.proveedor(); const tk = await t.login('almacen');
-  const o = (await t.call('POST', '/api/ordenes', { proveedor_id: p.proveedor_id, items: [{ medicamento_id: m.medicamento_id, cantidad: 8 }] }, tk)).data;
-  const compra = (extra) => t.call('POST', '/api/compras', { proveedor_id: p.proveedor_id, numero_documento: t.uid('F'), orden_id: o.orden_id, items: [{ lote_id: l.lote_id, cantidad: 8, costo_unitario: 1 }], ...extra }, tk);
-  const otro = await t.proveedor();
-  assert.equal((await compra({ proveedor_id: otro.proveedor_id })).status, 422); // orden de otro proveedor
-  assert.equal(await t.stockDe(l), 0);
-  const r = await compra(); assert.equal(r.status, 201); assert.equal(r.data.orden_id, o.orden_id);
-  const det = (await t.call('GET', `/api/ordenes/${o.orden_id}`, undefined, tk)).data;
-  assert.equal(det.estado, 'RECIBIDA'); assert.equal(det.compra_id, r.data.compra_id);
-  assert.equal((await compra()).status, 422); // ya no está pendiente
-  assert.equal((await t.call('POST', `/api/ordenes/${o.orden_id}/anular`, {}, tk)).status, 422);
-  assert.equal(await t.stockDe(l), 8);
+test('COM-12 el lote nuevo se crea sin indicar stock mínimo: toma 5, la alerta de stock bajo lo usa y se puede editar', async () => {
+  const m = await t.crearMedicamento(); const p = await t.proveedor(); const tk = await t.login('almacen'); const codigo = t.uid('NL');
+  const r = await compraLote(p, { medicamento_id: m.medicamento_id, codigo_lote: codigo, fecha_vencimiento: t.addDays(200) }, {}, tk);
+  assert.equal(r.status, 201);
+  const l = (await lotesDe(m)).find((x) => x.codigo_lote === codigo);
+  assert.equal(l.stock_minimo, 5); assert.equal(l.stock_actual, 4); assert.equal(l.alerta, 'STOCK_BAJO'); // 4 <= 5
+  const al = (await t.call('GET', '/api/alertas', undefined, tk)).data.alertas;
+  assert.ok(al.some((a) => a.lote_id === l.lote_id && a.alerta === 'STOCK_BAJO'));
+  const lc = await t.call('POST', '/api/lotes', { medicamento_id: m.medicamento_id, codigo_lote: t.uid('L'), fecha_vencimiento: t.addDays(300) }, tk); // alta en Medicamentos y lotes
+  assert.equal(lc.status, 201); assert.equal(lc.data.stock_minimo, 5);
+  assert.equal((await t.call('PATCH', `/api/lotes/${l.lote_id}`, { stock_minimo: 2 }, tk)).status, 200);
+  assert.equal((await lotesDe(m)).find((x) => x.lote_id === l.lote_id).alerta, null); // 4 > 2: sale de stock bajo
 });
-test('ORD-04 anular una orden pendiente; una orden anulada no se puede recibir', async () => {
-  const m = await t.crearMedicamento(); const l = await t.crearLote(m); const p = await t.proveedor(); const tk = await t.login('almacen');
-  const o = (await t.call('POST', '/api/ordenes', { proveedor_id: p.proveedor_id, items: [{ medicamento_id: m.medicamento_id, cantidad: 2 }] }, tk)).data;
-  assert.equal((await t.call('POST', `/api/ordenes/${o.orden_id}/anular`, {}, tk)).status, 200);
-  assert.equal((await t.call('POST', '/api/compras', { proveedor_id: p.proveedor_id, numero_documento: t.uid('F'), orden_id: o.orden_id, items: [{ lote_id: l.lote_id, cantidad: 2, costo_unitario: 1 }] }, tk)).status, 422);
-  assert.equal((await t.call('GET', `/api/ordenes/${o.orden_id}`, undefined, tk)).data.estado, 'ANULADA');
+test('COM-13 un lote ya registrado con el mismo código y vencimiento recibe las unidades; con otro vencimiento → 409 sin cambios', async () => {
+  const m = await t.crearMedicamento(); const p = await t.proveedor(); const tk = await t.login('almacen'); const venc = t.addDays(150);
+  const previo = (await t.call('POST', '/api/lotes', { medicamento_id: m.medicamento_id, codigo_lote: t.uid('L'), fecha_vencimiento: venc }, tk)).data; // creado en Medicamentos y lotes, stock 0
+  const r = await compraLote(p, { medicamento_id: m.medicamento_id, codigo_lote: previo.codigo_lote.toLowerCase(), fecha_vencimiento: venc }, {}, tk);
+  assert.equal(r.status, 201); assert.deepEqual(r.data.lotes_creados, []); assert.deepEqual(r.data.lotes_existentes, [previo.lote_id]);
+  let ls = await lotesDe(m); assert.equal(ls.length, 1); assert.equal(ls[0].stock_actual, 4); assert.equal(ls[0].proveedor_id, p.proveedor_id);
+  const r2 = await compraLote(p, { medicamento_id: m.medicamento_id, codigo_lote: previo.codigo_lote, fecha_vencimiento: t.addDays(400) }, {}, tk);
+  assert.equal(r2.status, 409); assert.match(r2.data.error.message, /ya está registrado con vencimiento/);
+  ls = await lotesDe(m); assert.equal(ls.length, 1); assert.equal(ls[0].stock_actual, 4);
+});
+test('COM-14 subtotal y total = cantidad × costo de compra unitaria; el historial y el detalle lo conservan', async () => {
+  const m = await t.crearMedicamento(); const p = await t.proveedor(); const tk = await t.login('almacen');
+  const items = [{ nuevo_lote: { medicamento_id: m.medicamento_id, codigo_lote: t.uid('NL'), fecha_vencimiento: t.addDays(100) }, cantidad: 3, costo_unitario: 2.35 },
+    { nuevo_lote: { medicamento_id: m.medicamento_id, codigo_lote: t.uid('NL'), fecha_vencimiento: t.addDays(120) }, cantidad: 7, costo_unitario: 1.1 }];
+  const r = await t.call('POST', '/api/compras', { proveedor_id: p.proveedor_id, numero_documento: t.uid('F'), items }, tk);
+  assert.equal(r.status, 201);
+  const det = (await t.call('GET', `/api/compras/${r.data.compra_id}`, undefined, tk)).data;
+  assert.deepEqual(det.detalle.map((d) => [d.cantidad, d.costo_unitario, d.subtotal]).sort((a, b) => a[0] - b[0]), [[3, 2.35, 7.05], [7, 1.1, 7.7]]);
+  assert.equal(det.total, 14.75);
+  assert.equal((await t.call('GET', '/api/compras', undefined, tk)).data.find((c) => c.compra_id === r.data.compra_id).total, 14.75);
+  const bad = await t.call('POST', '/api/compras', { proveedor_id: p.proveedor_id, numero_documento: t.uid('F'), items: [{ ...items[0], costo_unitario: -1 }] }, tk);
+  assert.equal(bad.status, 400); assert.ok(bad.data.error.details.some((d) => d.includes('costo de compra unitaria')));
+});
+test('MED-04 alta de medicamento desde la compra: validaciones, duplicado, referencias inexistentes y permisos; se usa enseguida en un lote', async () => {
+  const tk = await t.login('almacen'); const p = await t.proveedor();
+  const cat = (await t.call('GET', '/api/categorias', undefined, tk)).data[0];
+  const base = { sku: t.uid('SKU'), nombre: t.uid('Nuevo'), presentacion: 'Caja x 30', categoria_id: cat.categoria_id, precio_venta: 15.5, requiere_receta: false, proveedor_id: p.proveedor_id, activo: true };
+  assert.equal((await t.call('POST', '/api/medicamentos', base, await t.login('cajero'))).status, 403);
+  assert.equal((await t.call('POST', '/api/medicamentos', base, await t.login('quimico'))).status, 403);
+  const faltan = await t.call('POST', '/api/medicamentos', { sku: t.uid('SKU') }, tk);
+  assert.equal(faltan.status, 400); assert.ok(faltan.data.error.details.length >= 3);
+  const sinCat = await t.call('POST', '/api/medicamentos', { ...base, sku: t.uid('SKU'), categoria_id: 999999 }, tk);
+  assert.equal(sinCat.status, 409); assert.match(sinCat.data.error.message, /categoría seleccionada no existe/);
+  const sinProv = await t.call('POST', '/api/medicamentos', { ...base, sku: t.uid('SKU'), proveedor_id: 999999 }, tk);
+  assert.equal(sinProv.status, 409); assert.match(sinProv.data.error.message, /proveedor seleccionado no existe/);
+  assert.equal((await t.call('POST', '/api/medicamentos', { ...base, sku: t.uid('SKU'), nombre: 'x'.repeat(161) }, tk)).status, 400);
+  const ok = await t.call('POST', '/api/medicamentos', base, tk);
+  assert.equal(ok.status, 201); assert.equal(ok.data.activo, true);
+  assert.equal((await t.call('POST', '/api/medicamentos', { ...base, nombre: 'Otro' }, tk)).status, 409); // SKU duplicado
+  const c = await compraLote(p, { medicamento_id: ok.data.medicamento_id, codigo_lote: t.uid('NL'), fecha_vencimiento: t.addDays(365) }, {}, tk);
+  assert.equal(c.status, 201);
+  assert.equal((await lotesDe(ok.data))[0].stock_actual, 4);
+  const aud = (await t.call('GET', '/api/auditoria?limit=200', undefined, await t.login('admin'))).data;
+  assert.ok((aud.rows || aud).some((a) => a.accion === 'MEDICAMENTO_CREADO' && a.detalle === base.sku));
 });

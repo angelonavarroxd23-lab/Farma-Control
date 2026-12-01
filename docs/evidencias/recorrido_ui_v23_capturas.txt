@@ -1,0 +1,55 @@
+OK    credenciales incorrectas muestran un mensaje
+OK    ingreso como administrador; nombre y rol bajo el perfil
+OK    el menú ya no tiene Reposición
+OK    la ruta #/reposicion lleva al Resumen sin errores
+OK    cliente registrado
+OK    un cliente con ventas o recetas no se elimina
+OK    el alta de lote ya no pide stock mínimo
+OK    el lote creado toma el stock mínimo 5
+OK    compras: sin «Lote existente», sin «Orden de reposición» y sin «Stock mínimo»
+OK    compras: la etiqueta dice «Costo de compra unitario»
+OK    «+ Agregar nuevo medicamento» está al costado del selector
+OK    el detalle muestra cantidad × costo de compra unitario
+OK    compra registrada sobre el lote ya creado en el catálogo
+OK    el detalle de la compra muestra «Costo de compra unitario»
+OK    el carrito rechaza más unidades que el stock
+OK    venta confirmada y constancia abierta
+OK    venta anulada en el historial
+OK    movimientos muestra el reverso
+OK    el administrador gestiona usuarios desde Perfil
+OK    auditoría registra la anulación
+OK    el tema oscuro se aplica
+OK    el menú del cajero no incluye Reportes, Auditoría, Compras ni Reposición
+OK    el saldo de la receta se agrega al ticket
+OK    el almacenero no ve Reposición en el menú
+OK    el modal tiene los campos reales del medicamento
+OK    el proveedor de la compra se propone como habitual
+OK    cerrar el modal sin guardar no altera el formulario de la compra
+OK    modal vacío: muestra los campos obligatorios y no guarda
+OK    SKU duplicado: el servidor lo rechaza y el modal sigue abierto
+OK    servidor sin respuesta: mensaje claro y el modal conserva los datos
+OK    al guardar se cierra el modal
+OK    el medicamento nuevo queda seleccionado — Omeprazol UI ZE5D — Caja x 14 cápsulas
+OK    se conservan los datos ya escritos del lote y de la compra
+OK    compra con el medicamento nuevo registrada (1 lote nuevo)
+OK    el inventario muestra 25 unidades del medicamento nuevo
+OK    alertas de stock y vencimiento cargan
+OK    movimientos muestra la entrada de la compra
+OK    compras en tema oscuro
+OK    móvil (390 px): sin desplazamiento horizontal y el botón pasa debajo del selector — scrollWidth 390
+OK    móvil: el modal cabe en la pantalla
+OK    nuevo lote: «+ Agregar nuevo medicamento» al costado del selector de medicamento
+OK    nuevo lote: el formulario no pide stock mínimo
+OK    Esc cierra solo el formulario del medicamento y conserva el del lote
+OK    nuevo lote: el medicamento creado queda seleccionado y se conservan código y vencimiento
+OK    nuevo lote creado y visible en Lotes y vencimientos
+OK    ticket: «+ Nuevo cliente» junto al selector de cliente
+OK    nuevo cliente: DNI inválido se rechaza en el formulario
+OK    nuevo cliente: queda seleccionado en el ticket y el carrito se conserva
+OK    venta del medicamento nuevo al cliente nuevo
+OK    reportes: «Hasta» es la fecha de hoy en Perú aunque el navegador esté en otra zona — 2026-11-29 / Lima 2026-11-29
+OK    reportes: las ventas de hoy figuran en la fecha de Perú
+OK    historial: la hora de la última venta es la de Perú — 29/11/2026 23:37 / Lima 2026-11-29 23:37
+OK    el químico farmacéutico no ve Compras ni Reposición
+OK    el químico no puede abrir Compras (vuelve al Resumen)
+OK    sin errores de JavaScript inesperados

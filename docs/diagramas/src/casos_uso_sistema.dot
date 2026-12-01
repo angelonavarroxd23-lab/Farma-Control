@@ -22,14 +22,12 @@ u9 [label="CU-09\nConsultar alertas"];
 u10 [label="CU-10\nGenerar reportes"];
 u11 [label="CU-11\nAdministrar perfiles"];
 u12 [label="CU-12\nAnular venta"];
-u13 [label="CU-13\nGestionar la reposición" fillcolor="#FFF4DC" color="#B7791F"];
 }
 cajero -> u2 [dir=none];cajero -> u3 [dir=none];cajero -> u4 [dir=none];cajero -> u5 [dir=none];cajero -> u6 [dir=none];cajero -> u9 [dir=none];
 quimico -> u4 [dir=none];quimico -> u3 [dir=none];quimico -> u9 [dir=none];
-alm -> u7 [dir=none];alm -> u8 [dir=none];alm -> u9 [dir=none];alm -> u13 [dir=none];
-admin -> u10 [dir=none];admin -> u11 [dir=none];admin -> u12 [dir=none];admin -> u13 [dir=none];admin -> u7 [dir=none];
+alm -> u7 [dir=none];alm -> u8 [dir=none];alm -> u9 [dir=none];
+admin -> u10 [dir=none];admin -> u11 [dir=none];admin -> u12 [dir=none];admin -> u7 [dir=none];
 u5 -> u3 [style=dashed,arrowhead=open,label="«include»",constraint=false];
 u5 -> u6 [style=dashed,arrowhead=open,label="«include»",constraint=false];
 u4 -> u5 [style=dashed,arrowhead=open,label="«extend»\n(si el medicamento\nrequiere receta)",constraint=false];
-u13 -> u7 [style=dashed,arrowhead=open,label="«extend»\n(compra asociada)",constraint=false];
 }

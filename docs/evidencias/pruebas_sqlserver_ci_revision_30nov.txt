@@ -1,0 +1,176 @@
+FarmaControl · revisión del 30-nov-2026 · evidencia de GitHub Actions
+Repositorio angelonavarroxd23-lab/Farma-Control · rama feature/farmacontrol-2.3 · commit 60a0463 · ejecución 46557225893 (https://github.com/angelonavarroxd23-lab/Farma-Control/actions/runs/46557225893)
+Trabajo: «Pruebas contra SQL Server 2022 (contenedor)» · ubuntu-latest · SQL Server 2022 en Docker (base efímera, sin datos reales) · autenticación SQL (tedious)
+Extracto del registro del trabajo (sin marcas de tiempo). Las contraseñas efímeras de la CI aparecen enmascaradas (***).
+
+### docker run -d --name sql -p 1433:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PASSWORD" mcr.microsoft.com/m
+docker run -d --name sql -p 1433:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PASSWORD" mcr.microsoft.com/mssql/server:2022-latest
+for i in $(seq 1 40); do
+  docker exec sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1 && echo "SQL Server listo" && exit 0
+  sleep 3
+done
+docker logs sql | tail -30; exit 1
+Unable to find image 'mcr.microsoft.com/mssql/server:2022-latest' locally
+2022-latest: Pulling from mssql/server
+0383c74db29f: Pulling fs layer
+b30baa8eef67: Pulling fs layer
+3c68a67b92bc: Pulling fs layer
+b30baa8eef67: Download complete
+0383c74db29f: Download complete
+b30baa8eef67: Pull complete
+3c68a67b92bc: Download complete
+3c68a67b92bc: Pull complete
+0383c74db29f: Pull complete
+Digest: sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+Status: Downloaded newer image for mcr.microsoft.com/mssql/server:2022-latest
+b02f0135bedba0a9efd7c085576b1dc89ca74ccdcfdf6d7a755b1dced08682cf
+SQL Server listo
+
+### npm run db:setup
+npm run db:setup
+npm run db:check
+> farmacontrol@1.0.0 db:setup
+> node scripts/db-setup.js
+Script ejecutado: 38 lotes sin errores (FarmaControl_Database.sql). Ejecute "npm run db:check" para verificar.
+> farmacontrol@1.0.0 db:check
+> node scripts/db-check.js
+Conectado a b02f0135bedb · base FarmaControlBD · usuario sa · Developer Edition (64-bit) 16.0.4325.4 · auth sql
+  OK   Tablas — 17/17 esperadas, 17 existentes
+  OK   Claves foráneas — 28/28
+  OK   Restricciones CHECK — 23
+  OK   Procedimientos almacenados — sp_RegistrarCompra, sp_RegistrarVenta, sp_AnularVenta
+  OK   Vistas — 5/5
+  OK   Índices únicos filtrados (sin movimientos duplicados)
+  OK   Hora de Perú (dbo.fn_AhoraPeru, UTC−5) en las fechas por defecto — diferencia con UTC -300 min; 4/4 DEFAULT
+  OK   Sin triggers (decisión AD-06) — 0
+  OK   Usuarios de demostración activos — 4
+  OK   Medicamentos cargados — 8
+  OK   Stock de cada lote = suma de sus movimientos — 0 diferencias
+Todas las verificaciones pasaron.
+
+### npm run test:sqlserver
+npm run test:sqlserver
+> farmacontrol@1.0.0 test:sqlserver
+> node scripts/run-tests.js mssql
+Ejecutando 8 suites con el controlador: mssql
+FarmaControl API en http://localhost:46377 (base de datos: mssql)
+✔ AUT-01 inicio de sesión válido devuelve token y no expone el hash (132.572754ms)
+✔ AUT-02 contraseña incorrecta devuelve 401 con mensaje genérico (45.819915ms)
+✔ AUT-03 usuario inexistente recibe el mismo mensaje que contraseña errónea (39.775399ms)
+✔ AUT-04 una ruta protegida sin token responde 401 (2.234461ms)
+✔ AUT-05 un token manipulado es rechazado (45.659247ms)
+✔ AUT-06 tras cinco intentos fallidos se bloquea el acceso temporalmente (429) (194.183168ms)
+✔ AUT-07 matriz de permisos: operaciones fuera del perfil devuelven 403 (177.84558ms)
+✔ AUT-08 el administrador gestiona usuarios; la lista no expone hashes (7.708675ms)
+✔ AUT-09 alta de usuario: política de contraseña, correo único y desactivación inmediata (183.913263ms)
+✔ AUT-10 no se puede desactivar el propio perfil ni al último administrador (10.082002ms)
+✔ AUT-11 cambio de contraseña propio exige la actual y la política (69.943021ms)
+✔ AUT-12 respuestas con cabeceras de seguridad y rutas inexistentes/métodos erróneos (8.457279ms)
+✔ AUT-13 cuerpos inválidos: JSON roto y tipo de contenido erróneo (10.530573ms)
+FarmaControl API en http://localhost:41413 (base de datos: mssql)
+✔ CLI-01 registrar cliente con DNI válido y recuperarlo por búsqueda (146.69656ms)
+✔ CLI-02 rechaza DNI de 7 dígitos, RUC de 10 y documentos con letras (22.777291ms)
+✔ CLI-03 rechaza documento duplicado (409) y permite el mismo número con otro tipo (33.022561ms)
+✔ CLI-04 modificar cliente conserva la validación (39.241535ms)
+✔ CLI-06 el administrador elimina un cliente sin historial; el cajero no puede (403) (89.847824ms)
+✔ CLI-07 no se elimina un cliente con ventas o recetas (409) y sus datos siguen intactos (53.162494ms)
+✔ CLI-05 las entradas con comillas e instrucciones SQL se tratan como texto (sin inyección) (19.461702ms)
+✔ MED-01 crear categoría y medicamento; SKU único; precio no negativo (90.545541ms)
+✔ MED-02 modificar medicamento, consultar por nombre/SKU/categoría y detalle con lotes (72.679878ms)
+✔ MED-03 una categoría con medicamentos no puede eliminarse (integridad referencial) (23.686364ms)
+✔ LOT-01 un lote nuevo inicia en cero y no acepta fijar stock ni fechas vencidas (34.075926ms)
+✔ LOT-02 código de lote duplicado para el mismo medicamento → 409; stock no editable por PATCH (48.662863ms)
+✔ REC-01 registrar receta; fechas coherentes; número único; almacenero sin permiso; cajero registra pero no modifica (90.505881ms)
+FarmaControl API en http://localhost:35817 (base de datos: mssql)
+✔ COM-01 una compra incrementa el stock, calcula el total y registra ENTRADA_COMPRA con trazabilidad (311.435354ms)
+✔ COM-02 una compra con varios lotes actualiza cada uno (92.680886ms)
+✔ COM-03 documento repetido del mismo proveedor se rechaza sin alterar el stock (83.414131ms)
+✔ COM-04 validaciones: cantidad cero, costo negativo, lotes repetidos o inexistentes, proveedor inactivo (86.05998ms)
+✔ COM-05 no se ingresa stock a un lote vencido (52.311129ms)
+✔ VEN-01 una venta descuenta stock, usa el precio del catálogo y numera la boleta (142.643616ms)
+✔ VEN-02 una venta no puede superar las existencias y no deja rastro (atomicidad) (105.266448ms)
+✔ VEN-03 una venta con dos lotes donde uno falla revierte todo (111.298361ms)
+✔ VEN-04 no se venden lotes vencidos (79.269756ms)
+✔ VEN-05 cantidades inválidas, lote repetido y lote inexistente (81.454641ms)
+✔ VEN-06 un medicamento inactivo no puede venderse (75.643403ms)
+✔ VEN-07 medicamentos con receta: exige receta vigente, válida y del mismo cliente (239.193665ms)
+✔ VEN-08 la factura exige un cliente con RUC (79.54264ms)
+✔ ANU-01 anular repone el stock una sola vez y conserva el historial (131.860048ms)
+✔ ANU-02 la anulación exige motivo y la venta debe existir (8.101402ms)
+✔ CON-01 dos ventas simultáneas sobre las últimas unidades: solo una prospera y el stock nunca es negativo (73.422684ms)
+✔ CON-02 dos anulaciones simultáneas de la misma venta: se repone una sola vez (102.253074ms)
+✔ TRZ-01 el stock de cada lote coincide con entradas + reversos − salidas del historial (105.058682ms)
+FarmaControl API en http://localhost:39541 (base de datos: mssql)
+✔ PER-01 los datos son visibles desde una segunda instancia del servidor sobre la misma base (persistencia) (69.860999ms)
+FarmaControl API en http://localhost:40743 (base de datos: mssql)
+✔ ALE-01 las alertas reflejan el estado real: agotado, stock bajo, por vencer y vencido (452.65838ms)
+✔ ALE-02 una venta que agota o baja el stock actualiza la alerta; una compra la retira (170.345959ms)
+✔ ALE-03 el conteo de alertas coincide con la lista (7.652769ms)
+✔ REP-01 el reporte excluye ventas anuladas y calcula ticket promedio y unidades (156.143686ms)
+✔ REP-02 un periodo invertido o mal formado se rechaza (7.158848ms)
+✔ REP-03 exportación CSV: tipo de contenido, BOM y neutralización de fórmulas (99.870238ms)
+✔ AUD-01 la auditoría registra accesos y operaciones y solo la consulta el administrador (137.21657ms)
+✔ PAN-01 el panel de resumen incluye alertas y, según el perfil, las ventas del día (15.948351ms)
+FarmaControl API en http://localhost:34441 (base de datos: mssql)
+✔ SQL-01 la API trabaja sobre SQL Server real (motor, base y usuario) (96.211481ms)
+✔ SQL-02 una compra deja Compra, DetalleCompra, MovimientoStock, Lote y Auditoría guardados en la base (172.395227ms)
+✔ SQL-03 una venta descuenta el stock en la base y registra SALIDA_VENTA (134.810666ms)
+✔ SQL-04 la anulación repone el stock una sola vez y guarda motivo, usuario y reverso (137.973172ms)
+✔ SQL-05 el índice único filtrado de la base impide duplicar un movimiento (76.888489ms)
+✔ SQL-06 la restricción CHECK de la base impide stock negativo (64.578809ms)
+✔ SQL-07 sp_AnularVenta invocado directamente rechaza la segunda anulación sin alterar el stock (69.759311ms)
+✔ SQL-08 integridad global: stock = suma de movimientos y sin movimientos duplicados (8.977459ms)
+✔ SQL-09 contraseñas: solo hashes scrypt en la base, nunca texto plano (2.538617ms)
+✔ SQL-10 vistas de reporte responden con datos reales (31.58948ms)
+✔ SQL-11 sin conmutación silenciosa: si SQL Server no está disponible, el servidor no arranca (10.895067ms)
+✔ SQL-12 el detalle de la receta queda en dbo.DetalleReceta y la base impide duplicados y cantidades no positivas (58.577794ms)
+✔ SQL-13 la compra con lote nuevo guarda el lote, su proveedor y el movimiento de entrada en la base (46.391955ms)
+✔ SQL-14 la compra se registra sin orden de reposición; las tablas históricas se conservan y la aplicación no escribe en ellas (73.309876ms)
+✔ SQL-15 el modelo físico tiene 17 tablas y 28 claves foráneas (15.687339ms)
+✔ SQL-16 lote sin stock mínimo en el alta (queda 5) y compra que reutiliza un lote registrado con el mismo código y vencimiento (61.758033ms)
+✔ SQL-17 la base usa la hora de Perú (dbo.fn_AhoraPeru, UTC−5) en las fechas por defecto aunque el servidor esté en otra zona (79.1515ms)
+✔ SQL-18 migración 2.3 en una base existente: el script re-ejecutado cambia solo el DEFAULT de fecha a la hora de Perú y no toca filas (527.849516ms)
+FarmaControl API en http://localhost:39041 (base de datos: mssql)
+✔ REC-02 la receta se registra con su detalle y muestra saldo pendiente por medicamento (293.431935ms)
+✔ REC-03 detalle inválido: cantidad no positiva, medicamento inexistente o repetido → 400 y no se guarda la receta (75.36821ms)
+✔ REC-04 una receta sin detalle (registro antiguo) sigue aceptándose (26.717028ms)
+✔ VEN-09 la venta respeta el detalle: medicamento no prescrito y exceso de saldo se rechazan sin tocar el stock (365.172033ms)
+✔ VEN-10 anular la venta devuelve el saldo a la receta; los productos sin receta no consumen saldo (178.316527ms)
+✔ VEN-11 con receta de detalle, la receta de otro cliente o sin receta se sigue rechazando (99.58793ms)
+✔ VEN-12 una receta sin detalle conserva la regla anterior (basta que esté vigente y sea del cliente) (84.586876ms)
+✔ FEF-01 los lotes vendibles salen ordenados por vencimiento y se sugiere el que vence primero (124.691578ms)
+✔ COM-09 la compra crea el lote nuevo, le ingresa las unidades y registra su proveedor (68.787259ms)
+✔ COM-10 una compra puede mezclar lotes existentes y nuevos; el proveedor del lote existente se actualiza (91.721347ms)
+✔ COM-06 lote nuevo inválido (vencido, repetido, medicamento inexistente) → rechazo y sin lotes huérfanos (62.164764ms)
+✔ COM-07 si la compra falla (documento repetido) el lote nuevo creado en la operación se elimina (64.198689ms)
+✔ COM-08 el proveedor se puede crear y asignar como habitual del medicamento (41.068471ms)
+✔ COM-11 la compra no depende de órdenes de reposición y las rutas de reposición ya no existen (404) (56.327243ms)
+✔ COM-12 el lote nuevo se crea sin indicar stock mínimo: toma 5, la alerta de stock bajo lo usa y se puede editar (91.810745ms)
+✔ COM-13 un lote ya registrado con el mismo código y vencimiento recibe las unidades; con otro vencimiento → 409 sin cambios (59.586715ms)
+✔ COM-14 subtotal y total = cantidad × costo de compra unitaria; el historial y el detalle lo conservan (84.997837ms)
+✔ MED-04 alta de medicamento desde la compra: validaciones, duplicado, referencias inexistentes y permisos; se usa enseguida en un lote (135.268522ms)
+FarmaControl API en http://localhost:34615 (base de datos: mssql)
+✔ HOR-01 la fecha de Perú se calcula con UTC−5 aunque el proceso esté en otra zona (32.878036ms)
+✔ HOR-02 /api/health informa la hora de Perú (34.413681ms)
+✔ HOR-03 la venta se registra con hora de Perú y el reporte y el resumen la cuentan en la fecha de Perú (347.285453ms)
+FarmaControl API en http://localhost:43249 (base de datos: mssql)
+✔ REP-04 límites del día en hora de Perú: 00:00 y 23:30 cuentan en su fecha; 00:00 del día siguiente, no (500.606891ms)
+✔ REP-05 agrupación por día, semana (lunes a domingo) y mes; agrupación no válida → 400 (63.07967ms)
+✔ REP-06 comparación con el periodo anterior de igual duración, fecha de generación y zona horaria (54.134133ms)
+✔ REP-07 exportaciones: CSV de ventas y de movimientos filtrados por periodo con la hora de Perú; CSV de inventario sin stock mínimo (26.579239ms)
+ℹ tests 96
+ℹ suites 0
+ℹ pass 96
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11952.254355
+(node:2960) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/2ae0fde9-350a-4085-8478-50a11ac8a6d3' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+http.https://github.com/.extraheader
+Cleaning up orphan processes
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

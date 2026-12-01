@@ -27,8 +27,29 @@ function mapError(e) {
   return new AppError(500, 'INTERNAL', 'Error interno de base de datos.');
 }
 
+// Con DB_AUTH=windows, mssql/msnodesqlv8 entrega el error de ODBC como "[object Object]". Para mostrar el motivo
+// real (p. ej. «Login failed…» o «Cannot open database…»), se repite una sola apertura con msnodesqlv8 y se leen
+// sus mensajes. La cadena de conexión de Windows no contiene usuario ni contraseña.
+async function detalleOdbc(cs) {
+  try {
+    const odbc = require('msnodesqlv8');
+    return await new Promise((resolve) => odbc.open(cs, (err, con) => {
+      if (con) { try { con.close(() => {}); } catch { /* sin acción */ } }
+      const lista = [].concat(err || []);
+      resolve(lista.map((x) => (x && x.message) || String(x)).filter(Boolean).join(' / ') || null);
+    }));
+  } catch { return null; }
+}
+
 class MssqlStore {
   constructor(cfg) { this.kind = 'mssql'; this.cfg = cfg; this.sql = null; this.pool = null; }
+
+  // Motivo legible de un error de conexión (lo usan la API y los scripts db:setup, db:check y db:reset).
+  static async motivoConexion(e, c) {
+    let motivo = e && e.message;
+    if (c.auth === 'windows' && (!motivo || motivo === '[object Object]')) motivo = (await detalleOdbc(MssqlStore.poolConfig(c).connectionString)) || 'error de ODBC sin detalle';
+    return String(motivo).replace(/\.\s*$/, '');
+  }
 
   // Construye la configuración del pool según DB_AUTH. No hay conmutación silenciosa: si la conexión falla,
   // se lanza un error con el motivo y el servidor no arranca.
@@ -54,8 +75,9 @@ class MssqlStore {
     try {
       this.pool = await new sql.ConnectionPool(MssqlStore.poolConfig(this.cfg)).connect();
     } catch (e) {
-      throw new Error(`No se pudo conectar a SQL Server (${this.cfg.server}, base ${this.cfg.database}, auth ${this.cfg.auth}): ${e.message}. ` +
-        'El sistema NO cambia a otro almacenamiento. Revise .env, que el servicio MSSQLSERVER esté iniciado y que haya ejecutado "npm run db:setup".');
+      const motivo = await MssqlStore.motivoConexion(e, this.cfg);
+      throw new Error(`No se pudo conectar a SQL Server (${this.cfg.server}, base ${this.cfg.database}, auth ${this.cfg.auth}): ${motivo}. ` +
+        'El sistema NO cambia a otro almacenamiento. Revise .env, que SQL Server esté en ejecución (servicio MSSQLSERVER, otra instancia o LocalDB) y que haya ejecutado "npm run db:setup".');
     }
     return this;
   }

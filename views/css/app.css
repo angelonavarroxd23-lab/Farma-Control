@@ -139,6 +139,7 @@ tr:hover td{background:var(--surface2)}td.num,th.num{text-align:right;white-spac
 .ticket .ticketHead{text-align:center;font-family:var(--font-mono);font-size:12px;color:#555;border-bottom:1px dashed var(--paper-line);padding-bottom:10px;margin-bottom:14px}
 .ticket .detailLine{border-bottom:1px dashed var(--paper-line);font-family:var(--font-mono);font-size:12.5px}
 .ticket .totals{font-family:var(--font-mono);border-top:2px dashed var(--paper-ink)}
+.ticket .totals.igvLine{font-size:13px;font-weight:600;border-top:0;padding-top:4px;margin-top:4px}
 .ticket .recetaBox{background:#F4F4F4;border:1px dashed #777;color:var(--paper-ink)}
 .ticket .badge{background:#E6E6E6;color:#1A1A1A}
 .ticket .formError{background:#FDECEA;color:#9B2323}
@@ -190,10 +191,9 @@ html[data-motion="reducido"] *,html[data-motion="reducido"] *::before{animation:
 .main,.content{min-width:0}.tabs{max-width:100%}
 @media(max-width:480px){.titleIcon{display:none}.topbar{gap:8px}.topbar h1{font-size:17px}.topmeta{gap:6px}.topmeta .btn{padding:6px 8px}}.topbar,.topmeta{min-width:0}.topbar h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topleft{min-width:0;flex:1 1 auto}.topmeta{flex:0 0 auto}
-/* Versión 2.1: receta en caja, lote/proveedor en compra y reposición */
+/* Versión 2.1: receta en caja y lote/proveedor en compra */
 .inlineRow{display:flex;gap:8px;align-items:center}.inlineRow .input{flex:1 1 auto;min-width:0}.inlineRow .btn{flex:0 0 auto;white-space:nowrap}
 .recetaBox{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin:0 0 14px;background:var(--surface2)}
-.subTabs{display:flex;gap:6px;margin:6px 0 12px}.subTabs .btn.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 /* Versión 2.2b: perfil y preferencias como botones a la derecha */
 .topBtn{display:inline-flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;border-radius:12px;border:1px solid transparent;color:var(--ink);text-decoration:none;min-height:44px}
@@ -248,7 +248,6 @@ textarea.input{min-height:64px}
 .modal header{padding:14px 20px}.modal .mbody{padding:16px 20px 8px}.modal footer{padding:12px 20px}
 .modal header h3{font-size:18px}
 .ticket .field{margin-bottom:8px}
-.subTabs{margin:4px 0 10px}
 @media(max-width:700px){.formGrid{grid-template-columns:1fr}}
 @media(max-width:860px){.topBtn,#perfilBtn{min-width:48px;padding:4px}.topBtn .topTxt{display:none}}
 @media(max-width:480px){#perfilBtn .topTxt{display:none}.topSep{display:none}}
@@ -280,3 +279,6 @@ input[type="checkbox"]:disabled{opacity:.5;cursor:not-allowed}
   .overlay{top:var(--top-h);left:var(--rail-w);padding:28px 24px}
 }
 @media(max-width:860px){.overlay{top:var(--top-h);padding-top:16px}}
+/* Versión 2.3: selector de medicamento con «+ Agregar nuevo medicamento» al costado; en pantallas angostas el botón pasa debajo */
+.medRow{flex-wrap:wrap}.medRow .input{flex:1 1 220px}.medRow .btn{min-height:38px}
+@media(max-width:560px){.inlineRow{flex-wrap:wrap}.inlineRow .input{flex:1 1 100%}.inlineRow .btn{flex:1 1 100%;justify-content:center}}

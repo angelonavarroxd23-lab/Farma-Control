@@ -10,6 +10,9 @@ permissions:
 
 jobs:
   publicar:
+    # GitHub Pages no está disponible para repositorios privados en el plan gratuito: en una copia privada
+    # este trabajo se omite (no se regenera ni se reescribe la rama gh-pages).
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

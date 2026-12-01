@@ -3,7 +3,17 @@ export const h = (s) => String(s ?? '').replace(/[&<>"']/g, (x) => ({ '&': '&amp
 export const money = (n) => 'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const fdate = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '');
 export const fdt = (s) => (s ? `${fdate(s)} ${String(s).slice(11, 16)}` : '');
-export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// «Hoy» según la hora de Perú (America/Lima), aunque el navegador esté configurado en otra zona horaria.
+export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+// IGV (Perú): los precios de venta incluyen el IGV, por lo que la base imponible se obtiene dividiendo el total entre 1,18.
+// Solo sirve para mostrar el desglose en el ticket y la constancia (la base no guarda subtotales de IGV).
+export const IGV_TASA = 0.18;
+export const desgloseIgv = (total) => {
+  const t = Math.round((Number(total) || 0) * 100) / 100;
+  const base = Math.round((t / (1 + IGV_TASA)) * 100) / 100;
+  return { base, igv: Math.round((t - base) * 100) / 100, total: t };
+};
 export const title = (t, s) => `<h2>${h(t)}</h2><p class="sub">${h(s)}</p>`;
 
 let toastTimer;
@@ -32,7 +42,7 @@ export function modal({ title: t, body, footer = '', wide = false, onClose }) {
   root.appendChild(ov);
   const prev = document.activeElement;
   const close = () => { ov.remove(); document.removeEventListener('keydown', esc); prev?.focus?.(); onClose?.(); };
-  const esc = (e) => { if (e.key === 'Escape') close(); };
+  const esc = (e) => { if (e.key === 'Escape' && root.lastElementChild === ov) close(); }; // con diálogos anidados, Esc cierra solo el de arriba
   document.addEventListener('keydown', esc);
   ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
   ov.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));

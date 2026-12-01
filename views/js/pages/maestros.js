@@ -32,9 +32,30 @@ export const clientes = maestro({
   titulo: 'Clientes', sub: 'Registro y consulta de compradores. El documento es único por tipo.', endpoint: '/api/clientes', searchable: true, idKey: 'cliente_id',
   canWrite: 'clientes:write', canDelete: 'clientes:delete', delName: (c) => c.nombre_razon_social, newLabel: '+ Nuevo cliente', okNew: 'Cliente registrado.', okEdit: 'Cliente actualizado.',
   cols: () => [{ label: 'Documento', html: (c) => `${badge(c.tipo_documento, 'info')} ${h(c.numero_documento)}` }, { label: 'Nombre / razón social', html: (c) => `<b>${h(c.nombre_razon_social)}</b>` }, { label: 'Teléfono', key: 'telefono' }],
-  fields: async () => [{ name: 'tipo_documento', label: 'Tipo de documento', type: 'select', req: true, options: DOC }, { name: 'numero_documento', label: 'Número de documento', req: true, max: 15, hint: 'DNI: 8 dígitos · RUC: 11 dígitos.' },
-    { name: 'nombre_razon_social', label: 'Nombre o razón social', req: true, max: 160 }, { name: 'telefono', label: 'Teléfono (opcional)', max: 20 }],
+  fields: async () => clienteFields(),
 });
+
+// Campos del cliente, compartidos por Clientes y por el ticket de Nueva venta.
+export const clienteFields = () => [{ name: 'tipo_documento', label: 'Tipo de documento', type: 'select', req: true, options: DOC }, { name: 'numero_documento', label: 'Número de documento', req: true, max: 15, hint: 'DNI: 8 dígitos · RUC: 11 dígitos.' },
+  { name: 'nombre_razon_social', label: 'Nombre o razón social', req: true, max: 160 }, { name: 'telefono', label: 'Teléfono (opcional)', max: 20 }];
+
+// Revisión en el navegador antes de enviar (el servidor vuelve a validar y rechaza documentos repetidos con 409).
+function validarCliente(v) {
+  const det = []; const num = String(v.numero_documento || '').trim(); const nom = String(v.nombre_razon_social || '').trim();
+  if (!v.tipo_documento) det.push('Tipo de documento: es obligatorio.');
+  if (!num) det.push('Número de documento: es obligatorio.');
+  else if (v.tipo_documento === 'DNI' && !/^\d{8}$/.test(num)) det.push('Número de documento: el DNI tiene 8 dígitos.');
+  else if (v.tipo_documento === 'RUC' && !/^\d{11}$/.test(num)) det.push('Número de documento: el RUC tiene 11 dígitos.');
+  if (!nom) det.push('Nombre o razón social: es obligatorio.');
+  if (det.length) throw Object.assign(new Error('Revise los datos del cliente.'), { details: det });
+  return { ...v, numero_documento: num, nombre_razon_social: nom, telefono: String(v.telefono || '').trim() || null };
+}
+
+/** «+ Nuevo cliente» desde el ticket de venta: registra al cliente y lo entrega a onCreated sin salir de la venta. */
+export function nuevoClienteDialog({ onCreated }) {
+  return formDialog({ title: 'Nuevo cliente', submitLabel: 'Guardar cliente', wide: true, fields: clienteFields(), values: { tipo_documento: 'DNI' },
+    onSubmit: async (v) => { const c = await api.post('/api/clientes', validarCliente(v)); toast(`Cliente ${c.nombre_razon_social} registrado y seleccionado.`); await onCreated(c); } });
+}
 
 // Proveedores (mantenimiento de apoyo a CU-07)
 export const proveedores = maestro({

@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - name: 51 pruebas (11 de integración se omiten sin SQL Server)
+      - name: Pruebas de API (las de integración con SQL Server se omiten en este trabajo)
         run: npm test
         env:
           JWT_SECRET: ci-secreto-solo-para-pruebas-0123456789abcdef
@@ -60,7 +60,7 @@ jobs:
         run: |
           npm run db:setup
           npm run db:check
-      - name: 62 pruebas contra SQL Server
+      - name: Pruebas contra SQL Server (API + integración que consulta las tablas)
         env:
           DB_DRIVER: mssql
           DB_AUTH: sql
@@ -93,3 +93,97 @@ jobs:
           curl -sf -X POST http://localhost:3000/api/auth/login -H 'Content-Type: application/json' -d '{"correo":"admin@farmacontrol.local","contrasena":"Admin#2026Fc"}' | grep -q '"token"'
           echo "Salud, pantalla de inicio e inicio de sesión: OK"
           cat servidor.log
+
+  windows-sin-admin:
+    name: Windows - scripts .bat, LocalDB (si el runner la tiene) y pruebas
+    runs-on: windows-latest
+    env:
+      JWT_SECRET: ci-secreto-solo-para-pruebas-0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fin de línea CRLF en los .bat (requisito de cmd.exe)
+        shell: pwsh
+        run: |
+          foreach ($f in Get-ChildItem *.bat) {
+            $b = [IO.File]::ReadAllBytes($f.FullName); $lf = ($b | Where-Object { $_ -eq 10 }).Count; $cr = ($b | Where-Object { $_ -eq 13 }).Count
+            Write-Host "$($f.Name): $lf saltos de línea, $cr CR"; if ($lf -ne $cr) { throw "$($f.Name) no tiene fin de línea CRLF" }
+          }
+      - name: Dependencias y pruebas de API en memoria
+        shell: cmd
+        run: |
+          call npm install --no-audit --no-fund || exit /b 1
+          call npm test || exit /b 1
+      - name: Detectar SQL Server Express LocalDB y controladores ODBC
+        id: localdb
+        shell: pwsh
+        run: |
+          $exe = (Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue).Source
+          if (-not $exe) { $exe = Get-ChildItem 'C:\Program Files\Microsoft SQL Server\*\Tools\Binn\SqlLocalDB.exe' -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
+          $ok = 'no'
+          if ($exe) {
+            Write-Host "LocalDB: $exe"; & $exe info
+            & $exe create MSSQLLocalDB 2>$null | Out-Null
+            & $exe start MSSQLLocalDB
+            if ($LASTEXITCODE -eq 0) { $ok = 'si' }
+          }
+          Get-OdbcDriver | Where-Object Name -like '*SQL Server*' | Select-Object Name, Platform | Format-Table -AutoSize
+          "disponible=$ok" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          if ($ok -ne 'si') { Write-Host "::notice::LocalDB no está disponible en este runner: los scripts .bat se prueban con el controlador en memoria." }
+
+      - name: (LocalDB) diagnóstico de conexión con sqlcmd (versión del motor)
+        if: steps.localdb.outputs.disponible == 'si'
+        shell: cmd
+        run: sqlcmd -S "(localdb)\MSSQLLocalDB" -E -C -Q "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('ProductVersion') AS varchar(20)) AS version, CAST(SERVERPROPERTY('Edition') AS varchar(60)) AS edicion" || echo sqlcmd no disponible o sin conexion
+      - name: (LocalDB) crear .env y configurar la base con configurar-farmacontrol.bat
+        if: steps.localdb.outputs.disponible == 'si'
+        shell: cmd
+        run: |
+          node scripts\crear-env.js --auth windows --servidor "(localdb)\MSSQLLocalDB" --puerto-web 3100 || exit /b 1
+          findstr /B /C:"DB_AUTH=" /C:"DB_SERVER=" /C:"DB_ODBC_DRIVER=" /C:"DB_ENCRYPT=" .env
+          call configurar-farmacontrol.bat /nopausa || exit /b 1
+      - name: (LocalDB) 97 pruebas en la base de pruebas aislada
+        if: steps.localdb.outputs.disponible == 'si'
+        shell: cmd
+        run: call npm run test:sqlserver:local
+      - name: (Sin LocalDB) .env con el controlador en memoria, solo para probar los scripts
+        if: steps.localdb.outputs.disponible != 'si'
+        shell: cmd
+        run: |
+          node scripts\crear-env.js --puerto-web 3100 || exit /b 1
+          powershell -NoProfile -Command "(Get-Content .env) -replace '^DB_DRIVER=.*','DB_DRIVER=memory' | Set-Content .env -Encoding utf8"
+          findstr /B /C:"DB_DRIVER=" .env
+
+      - name: iniciar-farmacontrol.bat y detener-farmacontrol.bat
+        shell: cmd
+        run: |
+          echo === primer inicio ===
+          call iniciar-farmacontrol.bat /nopausa || (type logs\servidor.log & exit /b 1)
+          curl -s http://localhost:3100/api/health || exit /b 1
+          echo.
+          echo === segundo inicio: debe indicar que ya esta en ejecucion ===
+          call iniciar-farmacontrol.bat /nopausa || exit /b 1
+          echo === simulacion de detencion ===
+          node scripts\detener-local.js --simular || exit /b 1
+          echo === detener ===
+          call detener-farmacontrol.bat /nopausa || exit /b 1
+          echo === detener otra vez: no habia nada que detener ===
+          call detener-farmacontrol.bat /nopausa || exit /b 1
+          node scripts\salud-local.js 3100 0
+          if not errorlevel 1 (echo FarmaControl sigue respondiendo & exit /b 1)
+          echo === reinicio ===
+          call iniciar-farmacontrol.bat /nopausa || exit /b 1
+          call detener-farmacontrol.bat /nopausa || exit /b 1
+      - name: Error controlado si la base no existe (solo con LocalDB)
+        if: steps.localdb.outputs.disponible == 'si'
+        shell: cmd
+        run: |
+          set "DB_NAME=FarmaControlBD_NoExiste"
+          call iniciar-farmacontrol.bat /nopausa
+          if not errorlevel 1 (echo Debia fallar & exit /b 1)
+          findstr /L /C:"No se pudo conectar a SQL Server" logs\servidor.log || exit /b 1
+          findstr /L /C:"[object Object]" logs\servidor.log && (echo El motivo no se muestra & exit /b 1)
+          echo El servidor no arranca y el registro muestra el motivo real.
+          exit /b 0

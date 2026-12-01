@@ -2,8 +2,8 @@ classDiagram
 direction TB
 class Vista {
 <<views/ · SPA>>
-+pages/venta, compras, reposicion
-+pages/recetaForm, perfil, preferencias
++pages/venta, compras, catalogo
++pages/recetaForm, medicamentoForm, perfil, preferencias
 +api.js (cliente HTTP + token)
 }
 class App {
@@ -49,7 +49,6 @@ class Validate {
 class Inventario {
   +estadoLote()
   +ordenarFefo()
-  +sugerenciasReposicion()
   +alertas()
 }
 class Recetas {

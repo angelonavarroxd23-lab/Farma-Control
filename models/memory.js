@@ -6,9 +6,7 @@
 const { TABLES } = require('./schema');
 const { business, notFound, unique, fk } = require('./errors');
 
-const pad = (n) => String(n).padStart(2, '0');
-const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const nowStr = (d = new Date()) => `${today(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const { fechaPeru: today, ahoraPeru: nowStr } = require('./fecha'); // hora de Perú, igual que dbo.fn_AhoraPeru() en SQL Server
 const digits = (s, n) => /^[0-9]+$/.test(s) && (n == null || s.length === n);
 
 // Réplica de las restricciones CHECK del script SQL.
@@ -24,8 +22,6 @@ const CHECKS = {
   Receta: (r) => (r.fecha_vencimiento >= r.fecha_emision ? null : 'La fecha de vencimiento no puede ser anterior a la emisión.'),
   Lote: (r) => (r.stock_actual >= 0 && r.stock_minimo >= 0 ? null : 'Las existencias no pueden ser negativas.'),
   DetalleReceta: (r) => (r.cantidad > 0 ? null : 'La cantidad prescrita debe ser mayor que cero.'),
-  DetalleOrdenReposicion: (r) => (r.cantidad_solicitada > 0 ? null : 'La cantidad solicitada debe ser mayor que cero.'),
-  OrdenReposicion: (r) => (['PENDIENTE', 'RECIBIDA', 'ANULADA'].includes(r.estado) && (r.estado !== 'RECIBIDA' || r.compra_id != null) ? null : 'Estado de orden no válido (una orden recibida requiere su compra).'),
 };
 
 class MemoryStore {

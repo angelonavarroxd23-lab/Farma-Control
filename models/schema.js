@@ -101,23 +101,6 @@ const TABLES = {
     },
     unique: [],
   },
-  OrdenReposicion: {
-    pk: 'orden_id',
-    cols: {
-      orden_id: col('int', { auto: true }), proveedor_id: col('int', { req: true, fk: 'Proveedor' }), usuario_id: col('int', { req: true, fk: 'Usuario' }),
-      fecha: col('dt', { auto: true }), estado: col('str', { max: 12, ascii: true, def: 'PENDIENTE', enum: ['PENDIENTE', 'RECIBIDA', 'ANULADA'] }),
-      compra_id: col('int', { fk: 'Compra' }), observacion: col('str', { max: 250 }),
-    },
-    unique: [],
-  },
-  DetalleOrdenReposicion: {
-    pk: 'detalle_orden_id',
-    cols: {
-      detalle_orden_id: col('int', { auto: true }), orden_id: col('int', { req: true, fk: 'OrdenReposicion' }),
-      medicamento_id: col('int', { req: true, fk: 'Medicamento' }), cantidad_solicitada: col('int', { req: true }),
-    },
-    unique: [{ name: 'UQ_DetOrden_Med', cols: ['orden_id', 'medicamento_id'], label: 'ese medicamento en la orden' }],
-  },
   Venta: {
     pk: 'venta_id',
     cols: {

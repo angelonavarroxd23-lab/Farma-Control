@@ -1,26 +1,36 @@
 import { api, qs } from '../api.js';
-import { h, money, title, fdate, toast, debounce, estadoLote } from '../ui.js';
+import { h, money, title, fdate, toast, debounce, estadoLote, desgloseIgv, IGV_TASA } from '../ui.js';
 import { openConstancia } from './ventas.js';
 import { nuevaReceta } from './recetaForm.js';
+import { nuevoClienteDialog } from './maestros.js';
 
 // CU-05 Registrar venta. La interfaz solo ayuda; las reglas (stock, vencimiento, receta) las aplica el servidor.
 export async function render(el, ctx) {
   const [clientes] = await Promise.all([api.get('/api/clientes')]);
   let lotes = []; let cart = []; let recetas = []; let recDetalle = null;
+  // Opciones del selector de clientes filtradas por nombre o documento. El cliente ya elegido siempre permanece en la lista,
+  // así que buscar nunca cambia la venta en curso sin que el usuario lo elija.
+  const cliOpts = (q = '', sel = '') => { const t = q.trim().toLowerCase(); return clientes.filter((c) => !t || String(c.cliente_id) === sel || `${c.nombre_razon_social} ${c.numero_documento}`.toLowerCase().includes(t))
+    .map((c) => `<option value="${c.cliente_id}" data-tipo="${h(c.tipo_documento)}">${h(c.nombre_razon_social)} · ${h(c.tipo_documento)} ${h(c.numero_documento)}</option>`).join(''); };
   el.innerHTML = title('Nueva venta', 'Seleccione cliente, productos por lote y tipo de comprobante.') + `
   <div class="gridSale">
     <div class="panel"><h3>Productos disponibles</h3>
       <div class="actions"><input class="input" id="q" placeholder="Buscar medicamento, SKU o lote…" aria-label="Buscar producto"></div>
       <div id="lotes"></div></div>
     <section class="ticket" aria-label="Ticket de venta"><h3>Ticket de venta</h3><div class="ticketHead">FarmaControl · Caja<br>Constancia interna, sin valor tributario</div><div data-error></div>
-      <div class="field"><label for="cli">Cliente</label><select class="input" id="cli">${clientes.map((c) => `<option value="${c.cliente_id}" data-tipo="${h(c.tipo_documento)}">${h(c.nombre_razon_social)} · ${h(c.tipo_documento)} ${h(c.numero_documento)}</option>`).join('')}</select></div>
+      <div class="field"><label for="cli">Cliente</label>
+        <input class="input" type="search" id="cliQ" placeholder="Buscar cliente por nombre o documento…" aria-label="Buscar cliente" autocomplete="off" style="margin-bottom:8px">
+        <div class="inlineRow medRow"><select class="input" id="cli" aria-label="Cliente">${cliOpts()}</select>${ctx.can('clientes:write') ? '<button class="btn small" type="button" id="newCli">+ Nuevo cliente</button>' : ''}</div>
+        <span class="hint" id="cliHint"></span></div>
       <div class="field"><label for="tipo">Comprobante</label><select class="input" id="tipo"><option>BOLETA</option><option>FACTURA</option></select><span class="hint">La factura requiere un cliente con RUC.</span></div>
       <div class="field" id="recetaBox"><label for="rec">Receta registrada</label>
         <div class="inlineRow"><select class="input" id="rec"></select>${ctx.can('recetas:create') ? '<button class="btn small" type="button" id="newRec">+ Nueva receta</button>' : ''}</div>
         <span class="hint" id="recHint">Obligatoria si el carrito incluye medicamentos con receta. Si el cliente no la tiene registrada, créela aquí mismo.</span></div>
       <div id="recDet"></div>
       <div id="cart"></div>
-      <div class="totals"><span>Total</span><span id="total">${money(0)}</span></div>
+      <div class="totals igvLine"><span>Op. gravada (sin IGV)</span><span id="base">${money(0)}</span></div>
+      <div class="totals igvLine"><span>IGV (${Math.round(IGV_TASA * 100)} %)</span><span id="igv">${money(0)}</span></div>
+      <div class="totals"><span>Total (incluye IGV)</span><span id="total">${money(0)}</span></div>
       <button class="btn primary" id="confirm" style="margin-top:16px;width:100%">Confirmar venta</button></section>
   </div>`;
   const $ = (s) => el.querySelector(s);
@@ -36,7 +46,8 @@ export async function render(el, ctx) {
   }
   function drawCart() {
     $('#cart').innerHTML = cart.length ? cart.map((x) => `<div class="detailLine"><div><b>${h(x.medicamento)}</b><small>Lote ${h(x.codigo_lote)} · ${x.cantidad} × ${money(x.precio_venta)}</small></div><div><b>${money(x.cantidad * x.precio_venta)}</b><button class="btn small danger" data-del="${x.lote_id}" aria-label="Quitar ${h(x.medicamento)}">Quitar</button></div></div>`).join('') : '<p class="empty">Agregue medicamentos para empezar.</p>';
-    $('#total').textContent = money(cart.reduce((a, x) => a + x.cantidad * x.precio_venta, 0));
+    const d = desgloseIgv(cart.reduce((a, x) => a + x.cantidad * x.precio_venta, 0));
+    $('#base').textContent = money(d.base); $('#igv').textContent = money(d.igv); $('#total').textContent = money(d.total);
     const needs = cart.some((x) => x.requiere_receta);
     $('#recHint').textContent = needs ? 'El carrito incluye medicamentos con receta: seleccione una receta vigente del cliente.' : 'Obligatoria si el carrito incluye medicamentos con receta.';
   }
@@ -88,7 +99,15 @@ export async function render(el, ctx) {
   });
   $('#q').addEventListener('input', debounce(loadLotes));
   $('#rec').addEventListener('change', () => drawReceta().catch((x) => toast(x.message, 'error')));
+  // Buscador de clientes: filtra el selector por nombre o documento mientras se escribe.
+  $('#cliQ').addEventListener('input', () => {
+    const sel = $('#cli').value; const q = $('#cliQ').value; $('#cli').innerHTML = cliOpts(q, sel); $('#cli').value = sel;
+    const n = $('#cli').options.length; $('#cliHint').textContent = q.trim() ? `${n} cliente(s) encontrado(s).` : '';
+  });
   $('#newRec')?.addEventListener('click', () => nuevaReceta({ clientes, clienteId: Number($('#cli').value), onCreated: async (r) => { await loadRecetas(r.receta_id); } }).catch((x) => toast(x.message, 'error')));
+  // + Nuevo cliente (Administrador y Cajero): el cliente queda seleccionado y el carrito no se pierde.
+  $('#newCli')?.addEventListener('click', () => nuevoClienteDialog({ onCreated: async (c) => {
+    clientes.push(c); $('#cliQ').value = ''; $('#cliHint').textContent = ''; $('#cli').innerHTML = cliOpts(); $('#cli').value = String(c.cliente_id); $('#cli').dispatchEvent(new Event('change')); } }));
   $('#cli').addEventListener('change', () => { loadRecetas().catch((x) => toast(x.message, 'error')); $('#tipo').value = $('#cli').selectedOptions[0]?.dataset.tipo === 'RUC' ? $('#tipo').value : 'BOLETA'; });
   $('#confirm').addEventListener('click', async () => {
     const btn = $('#confirm'); const box = $('[data-error]'); box.innerHTML = '';

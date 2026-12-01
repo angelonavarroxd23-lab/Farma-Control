@@ -1,0 +1,283 @@
+FarmaControl · revisión del 30-nov-2026 · evidencia de GitHub Actions
+Repositorio angelonavarroxd23-lab/Farma-Control · rama feature/farmacontrol-2.3 · commit 60a0463 · ejecución 46557225893 (https://github.com/angelonavarroxd23-lab/Farma-Control/actions/runs/46557225893)
+Trabajo: «Windows - scripts .bat, LocalDB y pruebas» · windows-latest · SQL Server Express LocalDB · autenticación de Windows (msnodesqlv8 + ODBC Driver 17)
+Extracto del registro del trabajo (sin marcas de tiempo). Las contraseñas efímeras de la CI aparecen enmascaradas (***).
+
+### $exe = (Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue).Source
+$exe = (Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue).Source
+if (-not $exe) { $exe = Get-ChildItem 'C:\Program Files\Microsoft SQL Server\*\Tools\Binn\SqlLocalDB.exe' -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
+$ok = 'no'
+if ($exe) {
+  Write-Host "LocalDB: $exe"; & $exe info
+  & $exe create MSSQLLocalDB 2>$null | Out-Null
+  & $exe start MSSQLLocalDB
+  if ($LASTEXITCODE -eq 0) { $ok = 'si' }
+}
+Get-OdbcDriver | Where-Object Name -like '*SQL Server*' | Select-Object Name, Platform | Format-Table -AutoSize
+"disponible=$ok" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+if ($ok -ne 'si') { Write-Host "::notice::LocalDB no está disponible en este runner: los scripts .bat se prueban con el controlador en memoria." }
+LocalDB: C:\Program Files\Microsoft SQL Server\170\Tools\Binn\SqlLocalDB.exe
+MSSQLLocalDB
+LocalDB instance "MSSQLLocalDB" started.
+Name                          Platform
+----                          --------
+SQL Server                    32-bit
+ODBC Driver 17 for SQL Server 32-bit
+SQL Server                    64-bit
+ODBC Driver 17 for SQL Server 64-bit
+
+### sqlcmd -S "(localdb)\MSSQLLocalDB" -E -C -Q "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('ProductVersion') AS v
+sqlcmd -S "(localdb)\MSSQLLocalDB" -E -C -Q "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('ProductVersion') AS varchar(20)) AS version, CAST(SERVERPROPERTY('Edition') AS varchar(60)) AS edicion" || echo sqlcmd no disponible o sin conexion
+version              edicion                                                     
+-------------------- ------------------------------------------------------------
+17.0.4025.3          Express Edition (64-bit)                                    
+
+### node scripts\crear-env.js --auth windows --servidor "(localdb)\MSSQLLocalDB" --puerto-web 3100 || exit /b 1
+node scripts\crear-env.js --auth windows --servidor "(localdb)\MSSQLLocalDB" --puerto-web 3100 || exit /b 1
+findstr /B /C:"DB_AUTH=" /C:"DB_SERVER=" /C:"DB_ODBC_DRIVER=" /C:"DB_ENCRYPT=" .env
+call configurar-farmacontrol.bat /nopausa || exit /b 1
+Se creó .env (no se sube a GitHub: está en .gitignore).
+DB_AUTH=windows
+DB_SERVER=(localdb)\MSSQLLocalDB
+DB_ENCRYPT=false
+DB_ODBC_DRIVER=ODBC Driver 17 for SQL Server
+ FarmaControl - configuracion inicial
+ ------------------------------------
+ [1/4] Node.js v22.23.5
+ [2/4] Instalando dependencias: npm install
+up to date in 532ms
+ [3/4] Ya existe .env: se conserva sin cambios.
+ [4/4] Creando o actualizando la base de datos - no borra datos existentes
+Script ejecutado: 38 lotes sin errores (FarmaControl_Database.sql). Ejecute "npm run db:check" para verificar.
+Conectado a runnervmop6rv\LOCALDB#E9C81B2A · base FarmaControlBD · usuario runnervmop6rv\runneradmin · Express Edition (64-bit) 17.0.4025.3 · auth windows
+  OK   Tablas — 17/17 esperadas, 17 existentes
+  OK   Claves foráneas — 28/28
+  OK   Restricciones CHECK — 23
+  OK   Procedimientos almacenados — sp_RegistrarCompra, sp_RegistrarVenta, sp_AnularVenta
+  OK   Vistas — 5/5
+  OK   Índices únicos filtrados (sin movimientos duplicados)
+  OK   Hora de Perú (dbo.fn_AhoraPeru, UTC−5) en las fechas por defecto — diferencia con UTC -300 min; 4/4 DEFAULT
+  OK   Sin triggers (decisión AD-06) — 0
+  OK   Usuarios de demostración activos — 4
+  OK   Medicamentos cargados — 8
+  OK   Stock de cada lote = suma de sus movimientos — 0 diferencias
+Todas las verificaciones pasaron.
+ Configuracion terminada. Inicie el sistema con iniciar-farmacontrol.bat
+
+### call npm run test:sqlserver:local
+call npm run test:sqlserver:local
+> farmacontrol@1.0.0 test:sqlserver:local
+> node scripts/run-tests.js mssql --base-de-pruebas
+Preparando la base de pruebas FarmaControlBD_Pruebas (la base de trabajo FarmaControlBD no se modifica).
+Base de destino: FarmaControlBD_Pruebas
+Script ejecutado: 38 lotes sin errores (FarmaControl_Database.sql). Ejecute "npm run db:check" para verificar.
+Ejecutando 8 suites con el controlador: mssql (base FarmaControlBD_Pruebas)
+FarmaControl API en http://localhost:52246 (base de datos: mssql)
+✔ AUT-01 inicio de sesión válido devuelve token y no expone el hash (350.8778ms)
+✔ AUT-02 contraseña incorrecta devuelve 401 con mensaje genérico (100.1409ms)
+✔ AUT-03 usuario inexistente recibe el mismo mensaje que contraseña errónea (97.8999ms)
+✔ AUT-04 una ruta protegida sin token responde 401 (3.2381ms)
+✔ AUT-05 un token manipulado es rechazado (97.5602ms)
+✔ AUT-06 tras cinco intentos fallidos se bloquea el acceso temporalmente (429) (455.5285ms)
+✔ AUT-07 matriz de permisos: operaciones fuera del perfil devuelven 403 (347.8382ms)
+✔ AUT-08 el administrador gestiona usuarios; la lista no expone hashes (8.0181ms)
+✔ AUT-09 alta de usuario: política de contraseña, correo único y desactivación inmediata (408.7181ms)
+✔ AUT-10 no se puede desactivar el propio perfil ni al último administrador (12.9875ms)
+✔ AUT-11 cambio de contraseña propio exige la actual y la política (186.3398ms)
+✔ AUT-12 respuestas con cabeceras de seguridad y rutas inexistentes/métodos erróneos (8.6192ms)
+✔ AUT-13 cuerpos inválidos: JSON roto y tipo de contenido erróneo (12.1538ms)
+FarmaControl API en http://localhost:52250 (base de datos: mssql)
+✔ CLI-01 registrar cliente con DNI válido y recuperarlo por búsqueda (282.8899ms)
+✔ CLI-02 rechaza DNI de 7 dígitos, RUC de 10 y documentos con letras (24.8926ms)
+✔ CLI-03 rechaza documento duplicado (409) y permite el mismo número con otro tipo (54.6771ms)
+✔ CLI-04 modificar cliente conserva la validación (48.011ms)
+✔ CLI-06 el administrador elimina un cliente sin historial; el cajero no puede (403) (176.9493ms)
+✔ CLI-07 no se elimina un cliente con ventas o recetas (409) y sus datos siguen intactos (63.4296ms)
+✔ CLI-05 las entradas con comillas e instrucciones SQL se tratan como texto (sin inyección) (40.1117ms)
+✔ MED-01 crear categoría y medicamento; SKU único; precio no negativo (163.274ms)
+✔ MED-02 modificar medicamento, consultar por nombre/SKU/categoría y detalle con lotes (100.9568ms)
+✔ MED-03 una categoría con medicamentos no puede eliminarse (integridad referencial) (33.6026ms)
+✔ LOT-01 un lote nuevo inicia en cero y no acepta fijar stock ni fechas vencidas (35.2339ms)
+✔ LOT-02 código de lote duplicado para el mismo medicamento → 409; stock no editable por PATCH (74.6497ms)
+✔ REC-01 registrar receta; fechas coherentes; número único; almacenero sin permiso; cajero registra pero no modifica (166.1271ms)
+FarmaControl API en http://localhost:52258 (base de datos: mssql)
+✔ COM-01 una compra incrementa el stock, calcula el total y registra ENTRADA_COMPRA con trazabilidad (587.6492ms)
+✔ COM-02 una compra con varios lotes actualiza cada uno (134.1451ms)
+✔ COM-03 documento repetido del mismo proveedor se rechaza sin alterar el stock (114.2331ms)
+✔ COM-04 validaciones: cantidad cero, costo negativo, lotes repetidos o inexistentes, proveedor inactivo (110.6953ms)
+✔ COM-05 no se ingresa stock a un lote vencido (81.7154ms)
+✔ VEN-01 una venta descuenta stock, usa el precio del catálogo y numera la boleta (283.2855ms)
+✔ VEN-02 una venta no puede superar las existencias y no deja rastro (atomicidad) (130.386ms)
+✔ VEN-03 una venta con dos lotes donde uno falla revierte todo (162.8746ms)
+✔ VEN-04 no se venden lotes vencidos (129.9359ms)
+✔ VEN-05 cantidades inválidas, lote repetido y lote inexistente (118.1992ms)
+✔ VEN-06 un medicamento inactivo no puede venderse (105.6833ms)
+✔ VEN-07 medicamentos con receta: exige receta vigente, válida y del mismo cliente (377.6914ms)
+✔ VEN-08 la factura exige un cliente con RUC (121.6963ms)
+✔ ANU-01 anular repone el stock una sola vez y conserva el historial (169.9691ms)
+✔ ANU-02 la anulación exige motivo y la venta debe existir (10.7639ms)
+✔ CON-01 dos ventas simultáneas sobre las últimas unidades: solo una prospera y el stock nunca es negativo (121.0505ms)
+✔ CON-02 dos anulaciones simultáneas de la misma venta: se repone una sola vez (124.6173ms)
+✔ TRZ-01 el stock de cada lote coincide con entradas + reversos − salidas del historial (147.2897ms)
+FarmaControl API en http://localhost:52263 (base de datos: mssql)
+✔ PER-01 los datos son visibles desde una segunda instancia del servidor sobre la misma base (persistencia) (128.1889ms)
+FarmaControl API en http://localhost:52266 (base de datos: mssql)
+✔ ALE-01 las alertas reflejan el estado real: agotado, stock bajo, por vencer y vencido (884.0324ms)
+✔ ALE-02 una venta que agota o baja el stock actualiza la alerta; una compra la retira (311.9772ms)
+✔ ALE-03 el conteo de alertas coincide con la lista (7.4685ms)
+✔ REP-01 el reporte excluye ventas anuladas y calcula ticket promedio y unidades (245.8754ms)
+✔ REP-02 un periodo invertido o mal formado se rechaza (8.8734ms)
+✔ REP-03 exportación CSV: tipo de contenido, BOM y neutralización de fórmulas (134.9682ms)
+✔ AUD-01 la auditoría registra accesos y operaciones y solo la consulta el administrador (209.6214ms)
+✔ PAN-01 el panel de resumen incluye alertas y, según el perfil, las ventas del día (19.8159ms)
+FarmaControl API en http://localhost:52270 (base de datos: mssql)
+✔ SQL-01 la API trabaja sobre SQL Server real (motor, base y usuario) (233.594ms)
+✔ SQL-02 una compra deja Compra, DetalleCompra, MovimientoStock, Lote y Auditoría guardados en la base (335.3457ms)
+✔ SQL-03 una venta descuenta el stock en la base y registra SALIDA_VENTA (262.407ms)
+✔ SQL-04 la anulación repone el stock una sola vez y guarda motivo, usuario y reverso (251.2165ms)
+✔ SQL-05 el índice único filtrado de la base impide duplicar un movimiento (101.4698ms)
+✔ SQL-06 la restricción CHECK de la base impide stock negativo (73.995ms)
+✔ SQL-07 sp_AnularVenta invocado directamente rechaza la segunda anulación sin alterar el stock (98.604ms)
+✔ SQL-08 integridad global: stock = suma de movimientos y sin movimientos duplicados (13.3577ms)
+✔ SQL-09 contraseñas: solo hashes scrypt en la base, nunca texto plano (3.0461ms)
+✔ SQL-10 vistas de reporte responden con datos reales (48.2427ms)
+✔ SQL-11 sin conmutación silenciosa: si SQL Server no está disponible, el servidor no arranca (10.4594ms)
+✔ SQL-12 el detalle de la receta queda en dbo.DetalleReceta y la base impide duplicados y cantidades no positivas (85.2235ms)
+✔ SQL-13 la compra con lote nuevo guarda el lote, su proveedor y el movimiento de entrada en la base (73.8539ms)
+✔ SQL-14 la compra se registra sin orden de reposición; las tablas históricas se conservan y la aplicación no escribe en ellas (122.3277ms)
+✔ SQL-15 el modelo físico tiene 17 tablas y 28 claves foráneas (34.5724ms)
+✔ SQL-16 lote sin stock mínimo en el alta (queda 5) y compra que reutiliza un lote registrado con el mismo código y vencimiento (88.7968ms)
+✔ SQL-17 la base usa la hora de Perú (dbo.fn_AhoraPeru, UTC−5) en las fechas por defecto aunque el servidor esté en otra zona (100.0816ms)
+✔ SQL-18 migración 2.3 en una base existente: el script re-ejecutado cambia solo el DEFAULT de fecha a la hora de Perú y no toca filas (390.3862ms)
+FarmaControl API en http://localhost:52278 (base de datos: mssql)
+✔ REC-02 la receta se registra con su detalle y muestra saldo pendiente por medicamento (723.7268ms)
+✔ REC-03 detalle inválido: cantidad no positiva, medicamento inexistente o repetido → 400 y no se guarda la receta (100.8432ms)
+✔ REC-04 una receta sin detalle (registro antiguo) sigue aceptándose (34.0676ms)
+✔ VEN-09 la venta respeta el detalle: medicamento no prescrito y exceso de saldo se rechazan sin tocar el stock (553.4638ms)
+✔ VEN-10 anular la venta devuelve el saldo a la receta; los productos sin receta no consumen saldo (242.0537ms)
+✔ VEN-11 con receta de detalle, la receta de otro cliente o sin receta se sigue rechazando (137.6954ms)
+✔ VEN-12 una receta sin detalle conserva la regla anterior (basta que esté vigente y sea del cliente) (115.2812ms)
+✔ FEF-01 los lotes vendibles salen ordenados por vencimiento y se sugiere el que vence primero (166.8378ms)
+✔ COM-09 la compra crea el lote nuevo, le ingresa las unidades y registra su proveedor (108.0083ms)
+✔ COM-10 una compra puede mezclar lotes existentes y nuevos; el proveedor del lote existente se actualiza (115.3372ms)
+✔ COM-06 lote nuevo inválido (vencido, repetido, medicamento inexistente) → rechazo y sin lotes huérfanos (85.0285ms)
+✔ COM-07 si la compra falla (documento repetido) el lote nuevo creado en la operación se elimina (93.9981ms)
+✔ COM-08 el proveedor se puede crear y asignar como habitual del medicamento (50.8591ms)
+✔ COM-11 la compra no depende de órdenes de reposición y las rutas de reposición ya no existen (404) (78.1841ms)
+✔ COM-12 el lote nuevo se crea sin indicar stock mínimo: toma 5, la alerta de stock bajo lo usa y se puede editar (129.7719ms)
+✔ COM-13 un lote ya registrado con el mismo código y vencimiento recibe las unidades; con otro vencimiento → 409 sin cambios (81.43ms)
+✔ COM-14 subtotal y total = cantidad × costo de compra unitaria; el historial y el detalle lo conservan (114.6242ms)
+✔ MED-04 alta de medicamento desde la compra: validaciones, duplicado, referencias inexistentes y permisos; se usa enseguida en un lote (125.1616ms)
+FarmaControl API en http://localhost:52281 (base de datos: mssql)
+✔ HOR-01 la fecha de Perú se calcula con UTC−5 aunque el proceso esté en otra zona (187.0087ms)
+✔ HOR-02 /api/health informa la hora de Perú (54.9476ms)
+✔ HOR-03 la venta se registra con hora de Perú y el reporte y el resumen la cuentan en la fecha de Perú (661.613ms)
+FarmaControl API en http://localhost:52284 (base de datos: mssql)
+✔ REP-04 límites del día en hora de Perú: 00:00 y 23:30 cuentan en su fecha; 00:00 del día siguiente, no (964.9988ms)
+✔ REP-05 agrupación por día, semana (lunes a domingo) y mes; agrupación no válida → 400 (68.2076ms)
+✔ REP-06 comparación con el periodo anterior de igual duración, fecha de generación y zona horaria (57.3563ms)
+✔ REP-07 exportaciones: CSV de ventas y de movimientos filtrados por periodo con la hora de Perú; CSV de inventario sin stock mínimo (36.3049ms)
+ℹ tests 96
+ℹ suites 0
+ℹ pass 96
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17954.6105
+
+### echo === primer inicio ===
+echo === primer inicio ===
+call iniciar-farmacontrol.bat /nopausa || (type logs\servidor.log & exit /b 1)
+curl -s http://localhost:3100/api/health || exit /b 1
+echo.
+echo === segundo inicio: debe indicar que ya esta en ejecucion ===
+call iniciar-farmacontrol.bat /nopausa || exit /b 1
+echo === simulacion de detencion ===
+node scripts\detener-local.js --simular || exit /b 1
+echo === detener ===
+call detener-farmacontrol.bat /nopausa || exit /b 1
+echo === detener otra vez: no habia nada que detener ===
+call detener-farmacontrol.bat /nopausa || exit /b 1
+node scripts\salud-local.js 3100 0
+if not errorlevel 1 (echo FarmaControl sigue respondiendo & exit /b 1)
+echo === reinicio ===
+call iniciar-farmacontrol.bat /nopausa || exit /b 1
+call detener-farmacontrol.bat /nopausa || exit /b 1
+=== primer inicio ===
+ FarmaControl - inicio local
+ ----------------------------
+ Node.js v22.23.5
+ SQL Server Express LocalDB: se inicia solo al conectarse.
+ Iniciando el servidor en http://localhost:3100 ...
+  Servidor: OK - base de datos: mssql - hora de Peru: 2026-11-30 20:57:33
+ FarmaControl esta en ejecucion: http://localhost:3100
+ Registro del servidor: D:\a\Farma-Control\Farma-Control\logs\servidor.log
+ Para detenerlo ejecute detener-farmacontrol.bat
+{"status":"ok","driver":"mssql","hora_servidor":"2026-12-01T01:57:33.946Z","hora_peru":"2026-11-30 20:57:33","zona_horaria":"America/Lima"}
+=== segundo inicio: debe indicar que ya esta en ejecucion ===
+ FarmaControl - inicio local
+ ----------------------------
+ Node.js v22.23.5
+ FarmaControl ya estaba en ejecucion en http://localhost:3100
+=== simulacion de detencion ===
+ FarmaControl - detener (puerto 3100) [simulacion]
+ ----------------------------------------
+ Se detendria: node.exe (PID 3764) en [::].
+=== detener ===
+ FarmaControl - detener (puerto 3100)
+ ----------------------------------------
+ Servidor detenido: node.exe (PID 3764).
+ Comprobado: FarmaControl ya no responde en http://localhost:3100.
+=== detener otra vez: no habia nada que detener ===
+ FarmaControl - detener (puerto 3100)
+ ----------------------------------------
+ FarmaControl no estaba en ejecucion en el puerto 3100.
+ Comprobado: FarmaControl ya no responde en http://localhost:3100.
+  Nada responde en http://localhost:3100.
+=== reinicio ===
+ FarmaControl - inicio local
+ ----------------------------
+ Node.js v22.23.5
+ SQL Server Express LocalDB: se inicia solo al conectarse.
+ Iniciando el servidor en http://localhost:3100 ...
+  Servidor: OK - base de datos: mssql - hora de Peru: 2026-11-30 20:57:44
+ FarmaControl esta en ejecucion: http://localhost:3100
+ Registro del servidor: D:\a\Farma-Control\Farma-Control\logs\servidor.log
+ Para detenerlo ejecute detener-farmacontrol.bat
+ FarmaControl - detener (puerto 3100)
+ ----------------------------------------
+ Servidor detenido: node.exe (PID 5536).
+ Comprobado: FarmaControl ya no responde en http://localhost:3100.
+
+### set "DB_NAME=FarmaControlBD_NoExiste"
+set "DB_NAME=FarmaControlBD_NoExiste"
+call iniciar-farmacontrol.bat /nopausa
+if not errorlevel 1 (echo Debia fallar & exit /b 1)
+findstr /L /C:"No se pudo conectar a SQL Server" logs\servidor.log || exit /b 1
+findstr /L /C:"[object Object]" logs\servidor.log && (echo El motivo no se muestra & exit /b 1)
+echo El servidor no arranca y el registro muestra el motivo real.
+exit /b 0
+ FarmaControl - inicio local
+ ----------------------------
+ Node.js v22.23.5
+ SQL Server Express LocalDB: se inicia solo al conectarse.
+ Iniciando el servidor en http://localhost:3100 ...
+  El servidor no pudo arrancar (vea el registro).
+ [ERROR] El servidor no respondio. Registro del servidor:
+ ---------------------------------------------------------
+No se pudo conectar a SQL Server ((localdb)\MSSQLLocalDB, base FarmaControlBD_NoExiste, auth windows): [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Login failed for user 'runnervmop6rv\runneradmin'. El sistema NO cambia a otro almacenamiento. Revise .env, que SQL Server esté en ejecución (servicio MSSQLSERVER, otra instancia o LocalDB) y que haya ejecutado "npm run db:setup".
+ ---------------------------------------------------------
+ Revise los datos de conexion de .env y que SQL Server este disponible.
+ Para probar solo la conexion: npm run db:check  (vea INSTALACION_LOCAL.md, problemas frecuentes)
+No se pudo conectar a SQL Server ((localdb)\MSSQLLocalDB, base FarmaControlBD_NoExiste, auth windows): [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Login failed for user 'runnervmop6rv\runneradmin'. El sistema NO cambia a otro almacenamiento. Revise .env, que SQL Server esté en ejecución (servicio MSSQLSERVER, otra instancia o LocalDB) y que haya ejecutado "npm run db:setup".
+El servidor no arranca y el registro muestra el motivo real.
+(node:4816) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+git version 2.56.1.windows.1
+Temporarily overriding HOME='D:\a\_temp\cf048377-62aa-48c8-94a1-4a2433d3be5e' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+http.https://github.com/.extraheader
+Cleaning up orphan processes
+Terminate orphan process: pid (10068) (sqlservr)
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

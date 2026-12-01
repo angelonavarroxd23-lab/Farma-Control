@@ -1,6 +1,7 @@
 'use strict';
-// Verifica la conexión y la estructura esperada: 17 tablas, 28 FK, procedimientos, vistas, índices filtrados y datos iniciales.
+// Verifica la conexión y la estructura esperada: 17 tablas, 28 FK, procedimientos, vistas, índices filtrados, hora de Perú y datos iniciales.
 const { conectar, config } = require('./db-lib');
+// OrdenReposicion y DetalleOrdenReposicion se conservan como tablas históricas (versión 2.3: la aplicación ya no las usa).
 const TABLAS = ['Rol', 'Usuario', 'AuditoriaOperacion', 'Cliente', 'Proveedor', 'Categoria', 'Medicamento', 'Receta', 'Lote', 'Compra', 'DetalleCompra', 'Venta', 'DetalleVenta', 'MovimientoStock', 'DetalleReceta', 'OrdenReposicion', 'DetalleOrdenReposicion'];
 const SPS = ['sp_RegistrarCompra', 'sp_RegistrarVenta', 'sp_AnularVenta'];
 const VISTAS = ['vw_StockMedicamento', 'vw_AlertasLote', 'vw_VentasDiarias', 'vw_Kardex', 'vw_VentaDetalle'];
@@ -20,6 +21,8 @@ const ok = (c, m, extra = '') => { console.log(`${c ? '  OK ' : 'FALLA'}  ${m}${
   const p = await names("SELECT name n FROM sys.procedures"); ok(SPS.every((x) => p.has(x)), 'Procedimientos almacenados', SPS.filter((x) => p.has(x)).join(', '));
   const v = await names("SELECT name n FROM sys.views"); ok(VISTAS.every((x) => v.has(x)), 'Vistas', `${VISTAS.filter((x) => v.has(x)).length}/${VISTAS.length}`);
   const i = await names("SELECT name n FROM sys.indexes WHERE has_filter = 1"); ok(IDX.every((x) => i.has(x)), 'Índices únicos filtrados (sin movimientos duplicados)');
+  const [hp] = await q("SELECT CASE WHEN OBJECT_ID(N'dbo.fn_AhoraPeru', N'FN') IS NULL THEN -999 ELSE DATEDIFF(MINUTE, SYSUTCDATETIME(), dbo.fn_AhoraPeru()) END m, (SELECT COUNT(*) FROM sys.default_constraints WHERE name IN ('DF_Compra_Fecha','DF_Venta_Fecha','DF_MovStock_Fecha','DF_Aud_Fecha') AND definition LIKE '%fn_AhoraPeru%') d");
+  ok(Math.abs(hp.m + 300) <= 1 && hp.d === 4, 'Hora de Perú (dbo.fn_AhoraPeru, UTC−5) en las fechas por defecto', hp.m === -999 ? 'función ausente' : `diferencia con UTC ${hp.m} min; ${hp.d}/4 DEFAULT`);
   const [tr] = await q('SELECT COUNT(*) c FROM sys.triggers WHERE is_ms_shipped = 0'); ok(tr.c === 0, 'Sin triggers (decisión AD-06)', String(tr.c));
   const [u] = await q('SELECT COUNT(*) c FROM dbo.Usuario WHERE activo = 1'); ok(u.c >= 4, 'Usuarios de demostración activos', String(u.c));
   const [m] = await q('SELECT COUNT(*) c FROM dbo.Medicamento'); ok(m.c > 0, 'Medicamentos cargados', String(m.c));
