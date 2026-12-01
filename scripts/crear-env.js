@@ -50,6 +50,9 @@ function main() {
     const odbc = op.odbc || odbcInstalado();
     if (odbc) valores.DB_ODBC_DRIVER = odbc;
     if (odbc === 'SQL Server') valores.DB_ENCRYPT = 'false'; // el controlador clásico de Windows no admite el cifrado moderno
+    // LocalDB no admite conexiones cifradas («Encryption not supported on SQL Server», comprobado en la CI con LocalDB 17.0).
+    // Solo acepta conexiones de la misma computadora, por lo que sin cifrado no se expone nada a la red.
+    if (/^\(localdb\)/i.test(op.servidor || '')) valores.DB_ENCRYPT = 'false';
   } else if (op['puerto-db']) valores.DB_PORT = op['puerto-db'];
   if (op.odbc && auth !== 'windows') valores.DB_ODBC_DRIVER = op.odbc;
 
@@ -64,7 +67,7 @@ function main() {
 
   console.log('Se creó .env (no se sube a GitHub: está en .gitignore).');
   console.log(`  DB_AUTH=${valores.DB_AUTH || '(el de .env.example)'}  DB_SERVER=${valores.DB_SERVER || '(el de .env.example)'}  DB_NAME=${valores.DB_NAME || 'FarmaControlBD'}` +
-    (valores.DB_ODBC_DRIVER ? `  DB_ODBC_DRIVER=${valores.DB_ODBC_DRIVER}` : ''));
+    (valores.DB_ODBC_DRIVER ? `  DB_ODBC_DRIVER=${valores.DB_ODBC_DRIVER}` : '') + (valores.DB_ENCRYPT ? `  DB_ENCRYPT=${valores.DB_ENCRYPT}` : ''));
   console.log('  JWT_SECRET: generado al azar (no se muestra).');
   if ((valores.DB_AUTH || 'sql') === 'sql') console.log('  Falta escribir en .env DB_USER y DB_PASSWORD de su usuario de SQL Server.');
   if (auth === 'windows' && !valores.DB_ODBC_DRIVER && process.platform === 'win32')

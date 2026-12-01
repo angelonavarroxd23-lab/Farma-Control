@@ -101,6 +101,7 @@ por lo que la base de trabajo no recibe datos de prueba. Necesita permiso para c
 | `Login failed for user …` | Su cuenta de Windows no tiene acceso a esa instancia, o usuario/contraseña SQL incorrectos. Use LocalDB u otra opción. |
 | `Cannot open database "FarmaControlBD"` | Ejecute `configurar-farmacontrol.bat` (o `npm run db:setup`). |
 | `CREATE DATABASE permission denied` | Pida una base vacía al encargado o use LocalDB (paso 3). |
+| `Encryption not supported on SQL Server` | Ocurre con LocalDB: ponga `DB_ENCRYPT=false` en `.env` (`crear-env.js` ya lo hace cuando el servidor es `(localdb)\…`). |
 | `Data source name not found` / ODBC | No hay controlador ODBC: use usuario SQL (`DB_AUTH=sql`) o defina `DB_ODBC_DRIVER` con uno instalado. |
 | `El servicio … esta detenido` | Inicie el servicio desde *Servicios*; si no tiene permiso, pídalo al encargado o use LocalDB. |
 | `El puerto … esta ocupado` | Cambie `PORT` en `.env`. |

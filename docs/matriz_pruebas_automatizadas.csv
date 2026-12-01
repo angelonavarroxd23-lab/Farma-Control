@@ -50,6 +50,10 @@ ALE-03,el conteo de alertas coincide con la lista,1.401494,Aprobado,Aprobado
 REP-01,el reporte excluye ventas anuladas y calcula ticket promedio y unidades,51.541007,Aprobado,Aprobado
 REP-02,un periodo invertido o mal formado se rechaza,2.44481,Aprobado,Aprobado
 REP-03,"exportación CSV: tipo de contenido, BOM y neutralización de fórmulas",15.339273,Aprobado,Aprobado
+REP-04,"límites del día en hora de Perú: 00:00 y 23:30 cuentan en su fecha; 00:00 del día siguiente, no",183.947802,Aprobado (revisión 30-nov),Aprobado (revisión 30-nov)
+REP-05,"agrupación por día, semana (lunes a domingo) y mes; agrupación no válida → 400",7.79155,Aprobado (revisión 30-nov),Aprobado (revisión 30-nov)
+REP-06,"comparación con el periodo anterior de igual duración, fecha de generación y zona horaria",4.254567,Aprobado (revisión 30-nov),Aprobado (revisión 30-nov)
+REP-07,"exportaciones: CSV de ventas y de movimientos filtrados por periodo con la hora de Perú; CSV de inventario sin stock mínimo",4.238581,Aprobado (revisión 30-nov),Aprobado (revisión 30-nov)
 AUD-01,la auditoría registra accesos y operaciones y solo la consulta el administrador,50.785188,Aprobado,Aprobado
 PAN-01,"el panel de resumen incluye alertas y, según el perfil, las ventas del día",4.363503,Aprobado,Aprobado
 SQL-01,"la API trabaja sobre SQL Server real (motor, base y usuario)",0.670945,Omitida,Aprobado
@@ -86,7 +90,7 @@ COM-08,el proveedor se puede crear y asignar como habitual del medicamento,4.950
 COM-11,la compra no depende de órdenes de reposición y las rutas de reposición ya no existen (404),13.749457,Aprobado,Aprobado
 COM-12,"el lote nuevo se crea sin indicar stock mínimo: toma 5, la alerta de stock bajo lo usa y se puede editar",12.430568,Aprobado,Aprobado
 COM-13,un lote ya registrado con el mismo código y vencimiento recibe las unidades; con otro vencimiento → 409 sin cambios,7.603886,Aprobado,Aprobado
-COM-14,subtotal y total = cantidad × costo de compra unitario; el historial y el detalle lo conservan,7.475293,Aprobado,Aprobado
+COM-14,subtotal y total = cantidad × costo de compra unitaria; el historial y el detalle lo conservan,7.475293,Aprobado,Aprobado
 MED-04,"alta de medicamento desde la compra: validaciones, duplicado, referencias inexistentes y permisos; se usa enseguida en un lote",13.27429,Aprobado,Aprobado
 HOR-01,la fecha de Perú se calcula con UTC−5 aunque el proceso esté en otra zona,77.718146,Aprobado,Aprobado
 HOR-02,/api/health informa la hora de Perú,29.079901,Aprobado,Aprobado
