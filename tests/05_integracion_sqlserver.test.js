@@ -28,7 +28,8 @@ test('SQL-01 la API trabaja sobre SQL Server real (motor, base y usuario)', { sk
   const h = (await t.call('GET', '/api/health')).data;
   assert.equal(h.driver ?? h.db ?? h.baseDeDatos, 'mssql');
   const [r] = await q("SELECT DB_NAME() d, CAST(SERVERPROPERTY('ProductMajorVersion') AS int) v");
-  assert.equal(r.d, 'FarmaControlBD'); assert.ok(r.v >= 15, 'SQL Server 2019 o superior');
+  // La base es la configurada en DB_NAME (FarmaControlBD por defecto; FarmaControlBD_Pruebas con test:sqlserver:local).
+  assert.equal(r.d, process.env.DB_NAME || 'FarmaControlBD'); assert.ok(r.v >= 15, 'SQL Server 2019 o superior');
 });
 test('SQL-02 una compra deja Compra, DetalleCompra, MovimientoStock, Lote y Auditoría guardados en la base', { skip }, async () => {
   const m = await t.crearMedicamento(); const l = await t.crearLote(m); const p = await t.proveedor();

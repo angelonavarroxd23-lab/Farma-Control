@@ -16,7 +16,9 @@
     "db:reset": "node scripts/db-reset.js",
     "test": "node scripts/run-tests.js memory",
     "test:memory": "node scripts/run-tests.js memory",
-    "test:sqlserver": "node scripts/run-tests.js mssql"
+    "test:sqlserver": "node scripts/run-tests.js mssql",
+    "test:sqlserver:local": "node scripts/run-tests.js mssql --base-de-pruebas",
+    "env:crear": "node scripts/crear-env.js"
   },
   "dependencies": {
     "mssql": "^11.0.1"
