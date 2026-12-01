@@ -60,7 +60,7 @@ const crearCompras = async ({ store, body, user, ip, audit }) => {
     const lote_id = nuevo ? null : Number(it?.lote_id);
     if (!nuevo && (!Number.isInteger(lote_id) || lote_id <= 0)) errs.push(`items[${k}]: indique el lote (nuevo_lote con medicamento, código y vencimiento).`);
     if (!Number.isInteger(cantidad) || cantidad <= 0 || cantidad > 1000000) errs.push(`items[${k}].cantidad: entero positivo.`);
-    if (!(costo >= 0) || costo > 1e7) errs.push(`items[${k}].costo_unitario: el costo de compra unitario debe ser mayor o igual a 0.`);
+    if (!(costo >= 0) || costo > 1e7) errs.push(`items[${k}].costo_unitario: el costo de compra unitaria debe ser mayor o igual a 0.`);
     items.push({ lote_id, nuevo, cantidad, costo_unitario: round2(costo) });
   }
   const claves = items.filter((i) => i.nuevo).map((i) => `${i.nuevo.medicamento_id}|${i.nuevo.codigo_lote.toLowerCase()}`);

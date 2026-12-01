@@ -1,8 +1,37 @@
 'use strict';
 const inv = require('./inventario');
 const { byId, inRange, round2, checkPeriodo } = require('./util');
+const { validation } = require('./errors');
 
 /** Modelo de reportes: consultas agregadas sobre el almacén (kardex y ventas por periodo). */
+
+// Fechas del negocio: se guardan ya en hora de Perú (America/Lima, UTC−5, sin horario de verano) como texto
+// «AAAA-MM-DD HH:MM:SS» (SQL Server: DATETIME2 con dbo.fn_AhoraPeru()). Por eso los periodos y las agrupaciones se
+// calculan sobre la parte «AAAA-MM-DD» sin convertir zonas horarias: una venta de las 23:30 del 30-nov queda en el 30-nov.
+// La aritmética de días usa UTC solo como calendario neutro (nunca la zona del servidor ni la del navegador).
+const aFecha = (s) => new Date(`${s}T00:00:00Z`);
+const deFecha = (d) => d.toISOString().slice(0, 10);
+const sumarDias = (s, n) => { const d = aFecha(s); d.setUTCDate(d.getUTCDate() + n); return deFecha(d); };
+const diasEntre = (a, b) => Math.round((aFecha(b) - aFecha(a)) / 864e5);
+const lunesDe = (s) => sumarDias(s, -((aFecha(s).getUTCDay() + 6) % 7)); // semana de lunes a domingo
+const finDeMes = (mes) => { const d = aFecha(`${mes}-01`); d.setUTCMonth(d.getUTCMonth() + 1, 0); return deFecha(d); };
+
+// Agrupaciones: clave del grupo y rango de fechas que cubre.
+const AGRUPACIONES = {
+  dia: (f) => ({ clave: f, desde: f, hasta: f }),
+  semana: (f) => { const l = lunesDe(f); return { clave: l, desde: l, hasta: sumarDias(l, 6) }; },
+  mes: (f) => { const m = f.slice(0, 7); return { clave: m, desde: `${m}-01`, hasta: finDeMes(m) }; },
+};
+
+function resumenDe(ok, anul, det) {
+  const ids = new Set(ok.map((v) => v.venta_id));
+  const detOk = det.filter((d) => ids.has(d.venta_id));
+  const importe = round2(ok.reduce((a, v) => a + v.total, 0));
+  return { detOk, resumen: { ventas_confirmadas: ok.length, importe_total: importe, ticket_promedio: ok.length ? round2(importe / ok.length) : 0,
+    unidades_vendidas: detOk.reduce((a, d) => a + d.cantidad, 0), ventas_anuladas: anul.length, importe_anulado: round2(anul.reduce((a, v) => a + v.total, 0)) } };
+}
+const variacion = (actual, anterior) => (anterior ? round2(((actual - anterior) / anterior) * 100) : null);
+
 async function kardex(store, q) {
   const { desde, hasta } = checkPeriodo(q);
   const [movs, lotes, meds, users] = await Promise.all([store.list('MovimientoStock'), store.list('Lote'), store.list('Medicamento'), store.list('Usuario')]);
@@ -15,20 +44,34 @@ async function kardex(store, q) {
 
 async function reporteVentas(store, q) {
   const { desde, hasta } = checkPeriodo(q);
+  const agrupar = q.agrupar || 'dia';
+  if (!AGRUPACIONES[agrupar]) throw validation('Datos no válidos.', ['agrupar: use "dia", "semana" o "mes".']);
   const [ventas, det, lotes, meds, clientes] = await Promise.all([store.list('Venta'), store.list('DetalleVenta'), store.list('Lote'), store.list('Medicamento'), store.list('Cliente')]);
   const enr = byId(inv.enriquecerLotes(lotes, meds), 'lote_id'), C = byId(clientes, 'cliente_id');
   const enPeriodo = ventas.filter((v) => inRange(v.fecha, desde, hasta));
   const ok = enPeriodo.filter((v) => v.estado === 'CONFIRMADA'), anul = enPeriodo.filter((v) => v.estado === 'ANULADA');
-  const idsOk = new Set(ok.map((v) => v.venta_id));
-  const detOk = det.filter((d) => idsOk.has(d.venta_id));
-  const porDia = {}; ok.forEach((v) => { const k = v.fecha.slice(0, 10); (porDia[k] ||= { fecha: k, numero: 0, importe: 0 }); porDia[k].numero += 1; porDia[k].importe = round2(porDia[k].importe + v.total); });
+  const { detOk, resumen } = resumenDe(ok, anul, det);
+  const agrupado = (fn) => {
+    const g = {};
+    ok.forEach((v) => { const r = fn(v.fecha.slice(0, 10)); (g[r.clave] ||= { periodo: r.clave, desde: r.desde, hasta: r.hasta, numero: 0, importe: 0 }); g[r.clave].numero += 1; g[r.clave].importe = round2(g[r.clave].importe + v.total); });
+    return Object.values(g).sort((a, b) => a.periodo.localeCompare(b.periodo));
+  };
   const top = {}; detOk.forEach((d) => { const m = enr.get(d.lote_id)?.medicamento || '(sin dato)'; (top[m] ||= { medicamento: m, unidades: 0, importe: 0 }); top[m].unidades += d.cantidad; top[m].importe = round2(top[m].importe + d.subtotal); });
-  const importe = round2(ok.reduce((a, v) => a + v.total, 0));
-  return { periodo: { desde, hasta }, ok, anul, detOk, C, enr,
-    resumen: { ventas_confirmadas: ok.length, importe_total: importe, ticket_promedio: ok.length ? round2(importe / ok.length) : 0,
-      unidades_vendidas: detOk.reduce((a, d) => a + d.cantidad, 0), ventas_anuladas: anul.length, importe_anulado: round2(anul.reduce((a, v) => a + v.total, 0)) },
-    por_dia: Object.values(porDia).sort((a, b) => a.fecha.localeCompare(b.fecha)),
+  // Comparación con el periodo anterior de la misma cantidad de días (p. ej., 01–30 nov frente a 02–31 oct).
+  let comparacion = null;
+  if (desde && hasta) {
+    const n = diasEntre(desde, hasta) + 1; const pd = sumarDias(desde, -n), ph = sumarDias(desde, -1);
+    const prev = ventas.filter((v) => inRange(v.fecha, pd, ph));
+    const { resumen: r0 } = resumenDe(prev.filter((v) => v.estado === 'CONFIRMADA'), prev.filter((v) => v.estado === 'ANULADA'), det);
+    comparacion = { dias: n, periodo_anterior: { desde: pd, hasta: ph }, resumen_anterior: r0,
+      variacion_pct: { ventas_confirmadas: variacion(resumen.ventas_confirmadas, r0.ventas_confirmadas), importe_total: variacion(resumen.importe_total, r0.importe_total),
+        ticket_promedio: variacion(resumen.ticket_promedio, r0.ticket_promedio), unidades_vendidas: variacion(resumen.unidades_vendidas, r0.unidades_vendidas) } };
+  }
+  return { periodo: { desde, hasta }, agrupar, ok, anul, detOk, C, enr, resumen,
+    por_dia: agrupado(AGRUPACIONES.dia).map(({ periodo, numero, importe }) => ({ fecha: periodo, numero, importe })),
+    por_periodo: agrupado(AGRUPACIONES[agrupar]),
+    comparacion,
     top_productos: Object.values(top).sort((a, b) => b.unidades - a.unidades).slice(0, 10) };
 }
 
-module.exports = { kardex, reporteVentas };
+module.exports = { kardex, reporteVentas, sumarDias, lunesDe };

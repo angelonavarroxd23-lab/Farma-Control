@@ -156,7 +156,7 @@ test('COM-13 un lote ya registrado con el mismo código y vencimiento recibe las
   assert.equal(r2.status, 409); assert.match(r2.data.error.message, /ya está registrado con vencimiento/);
   ls = await lotesDe(m); assert.equal(ls.length, 1); assert.equal(ls[0].stock_actual, 4);
 });
-test('COM-14 subtotal y total = cantidad × costo de compra unitario; el historial y el detalle lo conservan', async () => {
+test('COM-14 subtotal y total = cantidad × costo de compra unitaria; el historial y el detalle lo conservan', async () => {
   const m = await t.crearMedicamento(); const p = await t.proveedor(); const tk = await t.login('almacen');
   const items = [{ nuevo_lote: { medicamento_id: m.medicamento_id, codigo_lote: t.uid('NL'), fecha_vencimiento: t.addDays(100) }, cantidad: 3, costo_unitario: 2.35 },
     { nuevo_lote: { medicamento_id: m.medicamento_id, codigo_lote: t.uid('NL'), fecha_vencimiento: t.addDays(120) }, cantidad: 7, costo_unitario: 1.1 }];
@@ -167,7 +167,7 @@ test('COM-14 subtotal y total = cantidad × costo de compra unitario; el histori
   assert.equal(det.total, 14.75);
   assert.equal((await t.call('GET', '/api/compras', undefined, tk)).data.find((c) => c.compra_id === r.data.compra_id).total, 14.75);
   const bad = await t.call('POST', '/api/compras', { proveedor_id: p.proveedor_id, numero_documento: t.uid('F'), items: [{ ...items[0], costo_unitario: -1 }] }, tk);
-  assert.equal(bad.status, 400); assert.ok(bad.data.error.details.some((d) => d.includes('costo de compra unitario')));
+  assert.equal(bad.status, 400); assert.ok(bad.data.error.details.some((d) => d.includes('costo de compra unitaria')));
 });
 test('MED-04 alta de medicamento desde la compra: validaciones, duplicado, referencias inexistentes y permisos; se usa enseguida en un lote', async () => {
   const tk = await t.login('almacen'); const p = await t.proveedor();

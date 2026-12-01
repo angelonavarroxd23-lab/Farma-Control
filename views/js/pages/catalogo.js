@@ -39,14 +39,15 @@ export async function render(el, ctx) {
     await load();
   }
 
-  // Versión 2.3: el lote se crea sin pedir el stock mínimo; toma el valor predeterminado (5) y se ajusta al editarlo.
+  // El lote se crea sin stock mínimo: la base aplica el nivel de alerta predeterminado (5) para «Stock bajo».
+  // Desde la revisión del 30-nov-2026 el umbral tampoco se muestra ni se edita en los lotes existentes.
   const loteFields = () => [{ name: 'codigo_lote', label: 'Código de lote', req: true, max: 60 },
     { name: 'fecha_vencimiento', label: 'Fecha de vencimiento', type: 'date', req: true }];
 
   async function lotesDeMedicamento(id, after) {
     const m = await api.get(`/api/medicamentos/${id}`);
-    const body = () => `<p class="muted">${h(m.presentacion)} · ${m.requiere_receta ? 'requiere receta' : 'venta libre'}. Un lote nuevo empieza con stock 0; sus unidades ingresan al registrar una compra con el mismo código y fecha de vencimiento (el lote también puede crearse directamente desde Compras). Su stock mínimo de alerta es 5 y se ajusta en Lotes y vencimientos › Editar.</p>${table([
-      { label: 'Lote', key: 'codigo_lote' }, { label: 'Vencimiento', val: (l) => fdate(l.fecha_vencimiento) }, { label: 'Stock', num: true, key: 'stock_actual' }, { label: 'Mínimo', num: true, key: 'stock_minimo' }, { label: 'Proveedor', html: (l) => (l.proveedor ? h(l.proveedor) : '<span class="muted">—</span>') }, { label: 'Estado', html: estadoLote }], m.lotes, 'Este medicamento aún no tiene lotes.')}`;
+    const body = () => `<p class="muted">${h(m.presentacion)} · ${m.requiere_receta ? 'requiere receta' : 'venta libre'}. Un lote nuevo empieza con stock 0; sus unidades ingresan al registrar una compra con el mismo código y fecha de vencimiento (el lote también puede crearse directamente desde Compras).</p>${table([
+      { label: 'Lote', key: 'codigo_lote' }, { label: 'Vencimiento', val: (l) => fdate(l.fecha_vencimiento) }, { label: 'Stock', num: true, key: 'stock_actual' }, { label: 'Proveedor', html: (l) => (l.proveedor ? h(l.proveedor) : '<span class="muted">—</span>') }, { label: 'Estado', html: estadoLote }], m.lotes, 'Este medicamento aún no tiene lotes.')}`;
     const mm = modal({ title: m.nombre, wide: true, body: `<div id="lb">${body()}</div>`, footer: `<button class="btn" data-close>Cerrar</button>${canW ? '<button class="btn primary" data-newlot>+ Nuevo lote</button>' : ''}`, onClose: after });
     mm.el.querySelector('[data-newlot]')?.addEventListener('click', () => formDialog({ title: `Nuevo lote de ${m.nombre}`, fields: loteFields(), submitLabel: 'Crear lote',
       onSubmit: async (v) => { await api.post('/api/lotes', { ...v, medicamento_id: id }); toast('Lote creado con stock 0. Para ingresar unidades registre una compra con el mismo código y vencimiento.');
@@ -60,7 +61,7 @@ export async function render(el, ctx) {
       $('#tbl').innerHTML = table([
         { label: 'Medicamento', html: (l) => `<b>${h(l.medicamento)}</b><br><span class="muted">${h(l.sku)}</span>` }, { label: 'Lote', key: 'codigo_lote' },
         { label: 'Vencimiento', html: (l) => `${fdate(l.fecha_vencimiento)}<br><span class="muted">${l.vencido ? 'vencido' : `en ${l.dias_para_vencer} días`}</span>` },
-        { label: 'Stock', num: true, html: (l) => `<b>${l.stock_actual}</b>` }, { label: 'Mínimo', num: true, key: 'stock_minimo' }, { label: 'Proveedor', html: (l) => (l.proveedor ? h(l.proveedor) : '<span class="muted">—</span>') }, { label: 'Estado', html: estadoLote },
+        { label: 'Stock', num: true, html: (l) => `<b>${l.stock_actual}</b>` }, { label: 'Proveedor', html: (l) => (l.proveedor ? h(l.proveedor) : '<span class="muted">—</span>') }, { label: 'Estado', html: estadoLote },
         { label: '', html: (l) => canW ? `<button class="btn small" data-edit="${l.lote_id}">Editar</button>` : '' }], rows, 'No hay lotes para el criterio indicado.');
       view().__rows = rows;
     }
@@ -68,13 +69,13 @@ export async function render(el, ctx) {
     $('#newLote')?.addEventListener('click', () => nuevoLote(load).catch((x) => toast(x.message, 'error')));
     view().onclick = (e) => { const ed = e.target.closest('[data-edit]'); if (!ed) return;
       const l = view().__rows.find((x) => x.lote_id === Number(ed.dataset.edit));
-      formDialog({ title: `Editar lote ${l.codigo_lote}`, fields: [{ name: 'fecha_vencimiento', label: 'Fecha de vencimiento', type: 'date', req: true }, { name: 'stock_minimo', label: 'Stock mínimo (umbral de alerta)', type: 'number', min: 0, req: true, hint: 'Con esta cantidad o menos, el lote aparece en Alertas como stock bajo.' }], values: l,
-        onSubmit: async (v) => { await api.patch(`/api/lotes/${l.lote_id}`, v); toast('Lote actualizado.'); await load(); } }); };
+      formDialog({ title: `Editar lote ${l.codigo_lote}`, fields: [{ name: 'fecha_vencimiento', label: 'Fecha de vencimiento', type: 'date', req: true }], values: l,
+        onSubmit: async (v) => { await api.patch(`/api/lotes/${l.lote_id}`, { fecha_vencimiento: v.fecha_vencimiento }); toast('Lote actualizado.'); await load(); } }); };
     await load();
   }
 
   // Nuevo lote con selección del medicamento y, a su costado, «+ Agregar nuevo medicamento» (versión 2.3). El medicamento
-  // creado queda seleccionado y no se pierden el código ni el vencimiento ya escritos. El stock inicia en 0 y el mínimo en 5.
+  // creado queda seleccionado y no se pierden el código ni el vencimiento ya escritos. El stock inicia en 0.
   async function nuevoLote(after) {
     const meds = (await api.get('/api/medicamentos?activo=true')).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     const opts = () => `<option value="">Seleccionar medicamento…</option>${meds.map((m) => `<option value="${m.medicamento_id}">${h(m.nombre)} — ${h(m.presentacion)}</option>`).join('')}`;
@@ -82,7 +83,7 @@ export async function render(el, ctx) {
       <div class="field" style="grid-column:1/-1"><label for="nl_med">Medicamento *</label><div class="inlineRow medRow"><select class="input" id="nl_med" required>${opts()}</select><button class="btn small" type="button" id="nl_newMed">+ Agregar nuevo medicamento</button></div></div>
       <div class="field"><label for="nl_cod">Código de lote *</label><input class="input" id="nl_cod" maxlength="60" required></div>
       <div class="field"><label for="nl_ven">Fecha de vencimiento *</label><input class="input" id="nl_ven" type="date" min="${today()}" required></div>
-      <span class="hint" style="grid-column:1/-1">El lote empieza con stock 0 y stock mínimo de alerta 5 (se ajusta con Editar). Las unidades ingresan al registrar una compra con el mismo código y vencimiento.</span></form>`,
+      <span class="hint" style="grid-column:1/-1">El lote empieza con stock 0. Las unidades ingresan al registrar una compra con el mismo código y vencimiento.</span></form>`,
       footer: '<button class="btn" data-close type="button">Cancelar</button><button class="btn primary" data-submit type="button">Crear lote</button>' });
     const q = (s) => mm.el.querySelector(s);
     q('#nl_newMed').addEventListener('click', () => nuevoMedicamentoDialog({ proveedorId: null, onCreated: async (m) => {
