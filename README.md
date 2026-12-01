@@ -1,5 +1,13 @@
 # FarmaControl 2.3 — Sistema de gestión de ventas de farmacia
 
+## Revisión del 30-nov-2026 (siete requerimientos) y Windows sin administrador
+Detalle, estado de cada requerimiento, pruebas y evidencias en [`docs/REVISION_30NOV_REQUERIMIENTOS.md`](docs/REVISION_30NOV_REQUERIMIENTOS.md).
+1. **Stock mínimo fuera de los lotes existentes:** ya no aparece en *Editar lote*, en las tablas de lotes, en *Alertas* ni en el CSV de inventario (tampoco en el alta, desde 2.3). La columna `Lote.stock_minimo` se **conserva** porque la usa la alerta «Stock bajo» (los lotes nuevos toman 5). Sin orden de reposición en ningún formulario.
+2. **«Costo de compra unitaria»** (antes «Costo de compra unitario») en el formulario, el detalle, el historial y el mensaje de validación de compras. Solo cambia el texto.
+3. **Reportes de gestión en hora de Perú:** fecha y hora de generación, agrupación por **día, semana (lunes a domingo) o mes**, **comparación con el periodo anterior** de igual duración y CSV con el periodo en el nombre. Una venta de las 23:30 del 30-nov se cuenta el 30-nov aunque el servidor o el navegador ya estén en el 1-dic (pruebas REP-04 a REP-07 y recorrido con navegador en Tokio y servidor en UTC).
+4. Ya existían desde 2.3 y se volvieron a comprobar: módulo Reposición retirado, «+ Agregar nuevo medicamento» en *Nuevo lote* y «+ Nuevo cliente» en el ticket de *Nueva venta* (sin duplicados).
+5. **Windows sin permisos de administrador:** [`INSTALACION_LOCAL.md`](INSTALACION_LOCAL.md), `configurar-farmacontrol.bat`, `iniciar-farmacontrol.bat` y `detener-farmacontrol.bat` (Node portable), `scripts/crear-env.js` y `npm run test:sqlserver:local` (pruebas en una base aparte, `FarmaControlBD_Pruebas`).
+
 ## Novedades de la versión 2.3 (29-nov-2026)
 Simplificación de compras e inventario. Detalle técnico, decisiones y límites en [`docs/MEJORAS_V2_3.md`](docs/MEJORAS_V2_3.md).
 1. **Compras más simples:** el formulario ya no tiene el botón «Lote existente», el campo «Orden de reposición» ni el campo «Stock mínimo (umbral de alerta)». En cada línea se elige el medicamento y se indican el código y el vencimiento del lote. Si ese medicamento ya tiene un lote con el mismo código y vencimiento (por ejemplo, creado en *Medicamentos y lotes*), las unidades se suman a ese lote; si el código coincide pero la fecha no, la compra se rechaza (409) sin cambios.
@@ -106,7 +114,7 @@ FarmaControl/
 ├── lib/                Servicios transversales: auth/ (scrypt, JWT, permisos) y http/ (enrutador, utilidades)
 ├── app.js · server.js  Aplicación HTTP (autenticación, permisos, auditoría) y punto de entrada
 ├── scripts/            db:setup, db:check, db:reset, lanzador de pruebas, modo memoria
-├── tests/              92 pruebas automatizadas (74 de API + 18 de integración con SQL Server)
+├── tests/              96 pruebas automatizadas (78 de API + 18 de integración con SQL Server)
 ├── database/           FarmaControl_Database.sql · _UsuarioAplicacion.sql · _Reset.sql
 ├── docs/               Informe, manual, arquitectura (incl. ARQUITECTURA_MVC.md), evidencias, capturas, diagramas
 ├── original/           Recursos de la entrega anterior, conservados sin modificar
@@ -142,6 +150,7 @@ Edite `.env`: `DB_DRIVER=mssql`, `DB_AUTH` (`windows` o `sql`), `DB_SERVER` (p. 
 ```
 npm start                   # http://localhost:3000  (sirve API y frontend)
 ```
+En Windows: `configurar-farmacontrol.bat` (una vez), `iniciar-farmacontrol.bat` y `detener-farmacontrol.bat`; sin permisos de administrador, vea [`INSTALACION_LOCAL.md`](INSTALACION_LOCAL.md).
 Abra `http://localhost:3000`. Frontend por separado (opcional): `node views/serve.js` (puerto 5173), definir
 `CORS_ORIGIN=http://localhost:5173` en `.env` y definir `window.FARMACONTROL_API` en `views/js/config.js`.
 Vista previa **sin SQL Server** (solo demostración, datos volátiles, opt-in explícito): `npm run start:memory`.
@@ -159,8 +168,9 @@ En la base solo se guardan hashes scrypt. **Cambie estas contraseñas antes de c
 
 ## 8. Pruebas
 ```
-npm run test:sqlserver      # 92 pruebas contra SQL Server (74 de API + 18 de integración SQL-01…SQL-18), en serie
-npm test                    # 74 pruebas con el controlador en memoria (18 de integración omitidas)
+npm run test:sqlserver      # 96 pruebas contra la base de .env (78 de API + 18 de integración SQL-01…SQL-18), en serie
+npm run test:sqlserver:local  # las mismas 96 en una base aparte (FarmaControlBD_Pruebas); no agrega datos de prueba a FarmaControlBD
+npm test                    # 78 pruebas con el controlador en memoria (18 de integración omitidas)
 ```
 Se ejecutan en serie (`--test-concurrency=1`) porque comparten la base. `test:sqlserver` crea datos con códigos únicos y es repetible,
 pero **modifica la base configurada**; úselo solo en desarrollo. Resultado real (9-nov-2026, SQL Server 2022 Evaluation, Node v24.22.0):

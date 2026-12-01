@@ -7,7 +7,7 @@ import { h, money, title, table, fdate, fdt, toast, today } from '../ui.js';
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
 const AGRUPAR = { dia: ['Día', 'Ventas por día'], semana: ['Semana (lunes a domingo)', 'Ventas por semana'], mes: ['Mes', 'Ventas por mes'] };
 const etiqueta = (agrupar, p) => (agrupar === 'mes' ? `${MESES[Number(p.periodo.slice(5, 7)) - 1]} ${p.periodo.slice(0, 4)}`
-  : agrupar === 'semana' ? `Sem. ${fdate(p.desde).slice(0, 5)}` : fdate(p.periodo).slice(0, 5));
+  : agrupar === 'semana' ? `Sem. ${fdate(p.periodo).slice(0, 5)}` : fdate(p.periodo).slice(0, 5)); // semana: la clave es su lunes
 const pct = (v) => (v === null || v === undefined ? '<span class="muted">—</span>' : `${v > 0 ? '+' : ''}${v.toLocaleString('es-PE', { maximumFractionDigits: 2 })} %`);
 
 export async function render(el) {

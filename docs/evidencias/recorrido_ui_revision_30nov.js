@@ -50,7 +50,7 @@ const log = []; const ok = (n, c, x = '') => log.push(`${c ? 'OK   ' : 'FALLO'} 
   await go('#/medicamentos'); await p.click('[data-tab=lotes]'); await p.waitForTimeout(700);
   const cab = await p.locator('#tbl thead').innerText();
   ok('R1 «Lotes y vencimientos» sin columna de stock mínimo ni de orden de reposición', !/m[ií]nimo|orden|reposici/i.test(cab), cab.replace(/\s+/g, ' '));
-  await p.locator('#tbl [data-edit]').first().click(); await p.waitForSelector('.modal');
+  await p.locator('#tbl [data-edit]').first().click(); await p.waitForSelector('.modal'); await p.waitForTimeout(400); // fin de la animación del modal
   const ed = await p.locator('.modal').innerText();
   ok('R1 «Editar lote» ya no tiene «Stock mínimo (umbral de alerta)»', !/m[ií]nimo|umbral|orden de reposici/i.test(ed) && (await p.locator('.modal [name=stock_minimo]').count()) === 0);
   await shot('01_editar_lote_sin_stock_minimo');
@@ -92,7 +92,9 @@ const log = []; const ok = (n, c, x = '') => log.push(`${c ? 'OK   ' : 'FALLO'} 
   await shot('05_compra_costo_de_compra_unitaria');
   await p.click('#save'); await p.waitForTimeout(900);
   await p.getByText('Historial', { exact: true }).first().click().catch(() => {}); await p.waitForTimeout(600); await p.locator('[data-ver]').first().click(); await p.waitForTimeout(500);
-  ok('R3 el detalle de la compra muestra la columna «Costo de compra unitaria»', /Costo de compra unitaria/.test(await p.locator('.modal').innerText()));
+  const detCompra = await p.locator('.modal').innerText(); // los encabezados de tabla se muestran en mayúsculas por CSS
+  ok('R3 el detalle de la compra muestra la columna «Costo de compra unitaria»', /Costo de compra unitaria/i.test(detCompra) && !/costo unitario|compra unitario\b/i.test(detCompra));
+  await shot('05b_detalle_compra');
   await p.locator('#modalRoot [data-close]').first().click(); await p.waitForTimeout(200);
 
   // 5: Nuevo cliente desde el ticket de venta
@@ -122,7 +124,7 @@ const log = []; const ok = (n, c, x = '') => log.push(`${c ? 'OK   ' : 'FALLO'} 
   ok('R6 fecha de generación del reporte en hora de Perú', gen.includes(`Generado el ${d}/${mo}/${y}`) && /hora de Perú/.test(gen), gen);
   ok('R6 la venta de las 23:30 figura en el día de Perú (no en el día siguiente)', new RegExp(ddmm).test(await p.locator('.chart').innerText()) && !new RegExp(`Sem\\.|\\b0?1/12`).test(await p.locator('.chart').innerText()));
   ok('R6 comparación con el periodo anterior visible', (await p.locator('#comparacion').count()) === 1 && /Periodo anterior/.test(await p.locator('#comparacion').innerText()));
-  await shot('08_reportes_dia');
+  await shot('08_reportes_dia'); await p.screenshot({ path: path.join(OUT, '08b_reportes_comparacion.png'), fullPage: true });
   await p.selectOption('#ag', 'semana'); await p.waitForTimeout(600);
   ok('R6 agrupación por semana', /Ventas por semana/.test(await p.locator('#chartTitle').innerText()) && /Sem\./.test(await p.locator('.chart').innerText()));
   await shot('09_reportes_semana');

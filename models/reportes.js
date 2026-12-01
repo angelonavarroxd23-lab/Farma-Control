@@ -51,9 +51,11 @@ async function reporteVentas(store, q) {
   const enPeriodo = ventas.filter((v) => inRange(v.fecha, desde, hasta));
   const ok = enPeriodo.filter((v) => v.estado === 'CONFIRMADA'), anul = enPeriodo.filter((v) => v.estado === 'ANULADA');
   const { detOk, resumen } = resumenDe(ok, anul, det);
+  // El rango de cada grupo se recorta al periodo consultado (una semana o un mes puede empezar antes de «desde»).
+  const recortar = (r) => ({ ...r, desde: desde && r.desde < desde ? desde : r.desde, hasta: hasta && r.hasta > hasta ? hasta : r.hasta });
   const agrupado = (fn) => {
     const g = {};
-    ok.forEach((v) => { const r = fn(v.fecha.slice(0, 10)); (g[r.clave] ||= { periodo: r.clave, desde: r.desde, hasta: r.hasta, numero: 0, importe: 0 }); g[r.clave].numero += 1; g[r.clave].importe = round2(g[r.clave].importe + v.total); });
+    ok.forEach((v) => { const r = recortar(fn(v.fecha.slice(0, 10))); (g[r.clave] ||= { periodo: r.clave, desde: r.desde, hasta: r.hasta, numero: 0, importe: 0 }); g[r.clave].numero += 1; g[r.clave].importe = round2(g[r.clave].importe + v.total); });
     return Object.values(g).sort((a, b) => a.periodo.localeCompare(b.periodo));
   };
   const top = {}; detOk.forEach((d) => { const m = enr.get(d.lote_id)?.medicamento || '(sin dato)'; (top[m] ||= { medicamento: m, unidades: 0, importe: 0 }); top[m].unidades += d.cantidad; top[m].importe = round2(top[m].importe + d.subtotal); });

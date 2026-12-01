@@ -59,6 +59,8 @@ test('REP-05 agrupación por día, semana (lunes a domingo) y mes; agrupación n
   assert.equal(grupo(mes, '2020-02').numero - grupo(antes.mes, '2020-02').numero, 2);
   assert.equal(grupo(mes, '2020-03').numero - grupo(antes.mes, '2020-03').numero, 1);
   assert.equal(grupo(mes, '2020-02').hasta, '2020-02-29', 'febrero bisiesto termina el 29');
+  const rec = grupo(await rep('desde=2020-02-26&hasta=2020-02-29&agrupar=semana'), '2020-02-24');
+  assert.equal(rec.desde, '2020-02-26', 'el rango de la semana se recorta al inicio del periodo'); assert.equal(rec.hasta, '2020-02-29');
   const dia = await rep('desde=2020-02-29&hasta=2020-03-01');
   assert.deepEqual(dia.por_periodo.map((p) => p.periodo).filter((p) => p.startsWith('2020')), ['2020-02-29', '2020-03-01']);
   assert.equal((await t.call('GET', '/api/reportes/resumen?agrupar=anio', undefined, admin)).status, 400);
