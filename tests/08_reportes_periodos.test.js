@@ -7,7 +7,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { boot } = require('./helpers');
-const { ahoraPeru } = require('../models/fecha');
+const { ahoraPeru, fechaPeru } = require('../models/fecha');
 const { lunesDe, sumarDias } = require('../models/reportes');
 let t; let admin;
 before(async () => { t = await boot(); admin = await t.login('admin'); });
@@ -92,4 +92,20 @@ test('REP-07 exportaciones: CSV de ventas y de movimientos filtrados por periodo
   const inv = await csv('/api/reportes/inventario.csv');
   assert.ok(inv.texto.startsWith('sku,medicamento,lote,vencimiento,stock,precio_venta,estado'));
   assert.ok(!/stock_minimo/.test(inv.texto.split('\n')[0]));
+});
+
+test('REP-08 compras del día: el periodo de hoy (hora de Perú) incluye las compras registradas hoy, con proveedor y documento', async () => {
+  const hoy = fechaPeru();
+  const m = await t.crearMedicamento({ precio: 4 }); const l = await t.crearLote(m, { stock: 0 });
+  const c = await t.comprar(l, 6, 2);
+  const r = (await t.call('GET', `/api/reportes/resumen?desde=${hoy}&hasta=${hoy}`, undefined, admin)).data;
+  const fila = r.compras.lista.find((x) => x.compra_id === c.compra_id);
+  assert.ok(fila, 'la compra de hoy debe aparecer en el periodo de hoy');
+  assert.match(fila.numero_documento, /^F/, "con el número de documento de la compra");
+  assert.ok(fila.proveedor, 'con el nombre del proveedor');
+  assert.ok(Math.abs(minutos(fila.fecha, ahoraPeru())) <= 3, `fecha ${fila.fecha} frente a ${ahoraPeru()} (Perú)`);
+  assert.equal(r.compras.numero, r.compras.lista.length);
+  assert.equal(r.compras.importe, Math.round(r.compras.lista.reduce((a, x) => a + x.total, 0) * 100) / 100);
+  const pasado = await rep('desde=2020-03-01&hasta=2020-03-01');
+  assert.equal(pasado.compras.numero, 0, 'un día pasado sin compras no muestra las de hoy');
 });

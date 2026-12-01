@@ -1,4 +1,4 @@
-Contexto: hora de Perú 2026-11-30 20:41:18 · servidor TZ=UTC (2026-12-01T01:41 UTC) · navegador Asia/Tokyo · venta B001-000004 fijada a 2026-11-30 23:30:00
+Contexto: hora de Perú 2026-11-30 21:17:35 · servidor TZ=UTC (2026-12-01T02:17 UTC) · navegador Asia/Tokyo · venta B001-000004 fijada a 2026-11-30 23:30:00
 OK    R2 el menú no tiene «Reposición»
 OK    R2 la ruta #/reposicion vuelve al Resumen (sin enlace roto)
 OK    R1 «Lotes y vencimientos» sin columna de stock mínimo ni de orden de reposición — MEDICAMENTO LOTE VENCIMIENTO STOCK PROVEEDOR ESTADO 
@@ -17,14 +17,21 @@ OK    R2/R1 compras sin «Lote existente», «Orden de reposición» ni «Stock 
 OK    R3 el detalle muestra cantidad × costo de compra unitaria (cálculo sin cambios)
 OK    R3 el detalle de la compra muestra la columna «Costo de compra unitaria»
 OK    R5 «+ Nuevo cliente» junto al selector de clientes del ticket
+OK    Buscador de clientes: por documento muestra el cliente y reduce la lista — 1 de 3
+OK    Buscador de clientes: por nombre
+OK    Buscador vacío: vuelven todos los clientes
+OK    Ticket: IGV 18 % desglosado (base + IGV = total) — base 8.47 · IGV 1.53 · total 10
 OK    R5 DNI inválido se rechaza en el formulario
 OK    R5 documento ya registrado: el servidor lo rechaza, el modal sigue abierto y no se duplica
 OK    R5 el cliente nuevo queda seleccionado y el carrito se conserva
 OK    R5 la venta se registra para el cliente nuevo
+OK    Constancia: IGV desglosado y total que incluye IGV
 OK    R6 «Hasta» es hoy en Perú y «Desde» el día 1 del mes de Perú — 2026-11-01 → 2026-11-30
-OK    R6 fecha de generación del reporte en hora de Perú — Generado el 30/11/2026 20:41 (hora de Perú, UTC−5) · Periodo: 01/11/2026 al 30/11/2026, ambos días completos (00:00 a 23:59).
+OK    R6 fecha de generación del reporte en hora de Perú — Generado el 30/11/2026 21:17 (hora de Perú, UTC−5) · Periodo: 01/11/2026 al 30/11/2026. Incluye hoy: operaciones registradas hasta las 21:17 (hora de Perú).
 OK    R6 la venta de las 23:30 figura en el día de Perú (no en el día siguiente)
 OK    R6 comparación con el periodo anterior visible
+OK    Reportes: el periodo que llega a hoy indica la hora de corte (hora de Perú)
+OK    Reportes: la compra registrada hoy aparece en «Compras registradas en el periodo»
 OK    R6 agrupación por semana
 OK    R6 agrupación por mes
 OK    R6 CSV de ventas: nombre con el periodo y la venta con su hora de Perú — ventas_2026-11-01_a_2026-11-30.csv
@@ -34,4 +41,4 @@ OK    cajero: sin Reportes, Compras ni Reposición en el menú
 OK    almacenero: Compras disponible y sin Reposición
 OK    sin errores de JavaScript ni respuestas 5xx
 
-34 comprobaciones aprobadas, 0 fallidas.
+41 comprobaciones aprobadas, 0 fallidas.

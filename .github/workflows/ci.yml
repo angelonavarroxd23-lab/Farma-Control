@@ -144,7 +144,7 @@ jobs:
           node scripts\crear-env.js --auth windows --servidor "(localdb)\MSSQLLocalDB" --puerto-web 3100 || exit /b 1
           findstr /B /C:"DB_AUTH=" /C:"DB_SERVER=" /C:"DB_ODBC_DRIVER=" /C:"DB_ENCRYPT=" .env
           call configurar-farmacontrol.bat /nopausa || exit /b 1
-      - name: (LocalDB) 96 pruebas en la base de pruebas aislada
+      - name: (LocalDB) 97 pruebas en la base de pruebas aislada
         if: steps.localdb.outputs.disponible == 'si'
         shell: cmd
         run: call npm run test:sqlserver:local

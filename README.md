@@ -116,7 +116,7 @@ FarmaControl/
 ├── lib/                Servicios transversales: auth/ (scrypt, JWT, permisos) y http/ (enrutador, utilidades)
 ├── app.js · server.js  Aplicación HTTP (autenticación, permisos, auditoría) y punto de entrada
 ├── scripts/            db:setup, db:check, db:reset, lanzador de pruebas, modo memoria
-├── tests/              96 pruebas automatizadas (78 de API + 18 de integración con SQL Server)
+├── tests/              97 pruebas automatizadas (79 de API + 18 de integración con SQL Server)
 ├── database/           FarmaControl_Database.sql · _UsuarioAplicacion.sql · _Reset.sql
 ├── docs/               Informe, manual, arquitectura (incl. ARQUITECTURA_MVC.md), evidencias, capturas, diagramas
 ├── original/           Recursos de la entrega anterior, conservados sin modificar
@@ -170,8 +170,8 @@ En la base solo se guardan hashes scrypt. **Cambie estas contraseñas antes de c
 
 ## 8. Pruebas
 ```
-npm run test:sqlserver      # 96 pruebas contra la base de .env (78 de API + 18 de integración SQL-01…SQL-18), en serie
-npm run test:sqlserver:local  # las mismas 96 en una base aparte (FarmaControlBD_Pruebas); no agrega datos de prueba a FarmaControlBD
+npm run test:sqlserver      # 97 pruebas contra la base de .env (79 de API + 18 de integración SQL-01…SQL-18), en serie
+npm run test:sqlserver:local  # las mismas 97 en una base aparte (FarmaControlBD_Pruebas); no agrega datos de prueba a FarmaControlBD
 npm test                    # 78 pruebas con el controlador en memoria (18 de integración omitidas)
 ```
 Se ejecutan en serie (`--test-concurrency=1`) porque comparten la base. `test:sqlserver` crea datos con códigos únicos y es repetible,

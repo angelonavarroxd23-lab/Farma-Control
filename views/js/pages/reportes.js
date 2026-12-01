@@ -22,14 +22,19 @@ export async function render(el) {
     try {
       const ag = $('#ag').value;
       const r = await api.get('/api/reportes/resumen' + qs({ ...per(), agrupar: ag })); const s = r.resumen; const max = Math.max(1, ...r.por_periodo.map((x) => x.importe));
-      $('#gen').textContent = `Generado el ${fdt(r.generado)} (hora de Perú, UTC−5) · Periodo: ${r.periodo.desde ? fdate(r.periodo.desde) : 'inicio'} al ${r.periodo.hasta ? fdate(r.periodo.hasta) : 'hoy'}, ambos días completos (00:00 a 23:59).`;
-      const c = r.comparacion;
+      // Si el periodo llega hasta hoy (hora de Perú), las operaciones de hoy aparecen solo hasta el momento de generar el reporte.
+      const incluyeHoy = !r.periodo.hasta || r.periodo.hasta >= today();
+      const corte = incluyeHoy ? `Incluye hoy: operaciones registradas hasta las ${fdt(r.generado).slice(-5)} (hora de Perú).` : 'Días completos (00:00 a 23:59, hora de Perú).';
+      $('#gen').textContent = `Generado el ${fdt(r.generado)} (hora de Perú, UTC−5) · Periodo: ${r.periodo.desde ? fdate(r.periodo.desde) : 'inicio'} al ${r.periodo.hasta ? fdate(r.periodo.hasta) : 'hoy'}. ${corte}`;
+      const c = r.comparacion; const co = r.compras;
       $('#out').innerHTML = `<div class="stats"><div class="stat"><span class="label">Ventas confirmadas</span><strong>${s.ventas_confirmadas}</strong><small>${s.ventas_anuladas} anulada(s) excluidas</small></div>
       <div class="stat"><span class="label">Importe total</span><strong>${money(s.importe_total)}</strong><small>Anulado: ${money(s.importe_anulado)}</small></div>
       <div class="stat"><span class="label">Ticket promedio</span><strong>${money(s.ticket_promedio)}</strong><small>Por venta confirmada</small></div>
-      <div class="stat"><span class="label">Unidades vendidas</span><strong>${s.unidades_vendidas}</strong><small>Inventario vendible: ${r.inventario.unidades_vendibles} u.</small></div></div>
+      <div class="stat"><span class="label">Unidades vendidas</span><strong>${s.unidades_vendidas}</strong><small>Inventario vendible: ${r.inventario.unidades_vendibles} u.</small></div>
+      <div class="stat"><span class="label">Compras registradas</span><strong>${co.numero}</strong><small>Importe: ${money(co.importe)}</small></div></div>
       <div class="grid2" style="margin-top:20px"><div class="panel"><h3 id="chartTitle">${AGRUPAR[r.agrupar][1]}</h3>${r.por_periodo.length ? `<div class="chart" role="img" aria-label="Importe de ventas agrupado por ${h(AGRUPAR[r.agrupar][0].toLowerCase())}">${r.por_periodo.map((x) => `<div class="bar" style="height:${Math.max(4, (x.importe / max) * 100)}%" title="${h(fdate(x.desde))}${x.hasta !== x.desde ? ` al ${h(fdate(x.hasta))}` : ''}: ${x.numero} venta(s)"><span>${money(x.importe)}</span><small>${h(etiqueta(r.agrupar, x))}</small></div>`).join('')}</div><div style="height:26px"></div>` : '<p class="empty">Sin ventas en el periodo.</p>'}</div>
       <div class="panel"><h3>Productos más vendidos</h3>${table([{ label: 'Medicamento', key: 'medicamento' }, { label: 'Unid.', num: true, key: 'unidades' }, { label: 'Importe', num: true, html: (t) => money(t.importe) }], r.top_productos, 'Sin ventas en el periodo.')}</div></div>
+      <div class="panel" id="compras" style="margin-top:20px"><h3>Compras registradas en el periodo</h3>${table([{ label: 'Fecha y hora', html: (x) => fdt(x.fecha) }, { label: 'Proveedor', key: 'proveedor' }, { label: 'Documento', key: 'numero_documento' }, { label: 'Total', num: true, html: (x) => money(x.total) }], co.lista, 'No hay compras registradas en el periodo.')}</div>
       ${c ? `<div class="panel" id="comparacion"><h3>Comparación con el periodo anterior</h3><p class="muted">Periodo anterior de ${c.dias} día(s): ${fdate(c.periodo_anterior.desde)} al ${fdate(c.periodo_anterior.hasta)}.</p>
       ${table([{ label: 'Indicador', key: 'n' }, { label: 'Periodo consultado', num: true, html: (x) => x.a }, { label: 'Periodo anterior', num: true, html: (x) => x.b }, { label: 'Variación', num: true, html: (x) => pct(x.v) }], [
         { n: 'Ventas confirmadas', a: s.ventas_confirmadas, b: c.resumen_anterior.ventas_confirmadas, v: c.variacion_pct.ventas_confirmadas },

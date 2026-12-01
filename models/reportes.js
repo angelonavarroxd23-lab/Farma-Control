@@ -76,4 +76,14 @@ async function reporteVentas(store, q) {
     top_productos: Object.values(top).sort((a, b) => b.unidades - a.unidades).slice(0, 10) };
 }
 
-module.exports = { kardex, reporteVentas, sumarDias, lunesDe };
+/** Compras registradas en el periodo (hora de Perú), con proveedor y documento. Incluye las del mismo día si el periodo es un día. */
+async function comprasPeriodo(store, q) {
+  const { desde, hasta } = checkPeriodo(q);
+  const [compras, provs] = await Promise.all([store.list('Compra'), store.list('Proveedor')]);
+  const P = byId(provs, 'proveedor_id');
+  const lista = compras.filter((c) => inRange(c.fecha, desde, hasta)).sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : b.compra_id - a.compra_id))
+    .map((c) => ({ compra_id: c.compra_id, fecha: c.fecha, proveedor: P.get(c.proveedor_id)?.razon_social || '(sin dato)', numero_documento: c.numero_documento, total: c.total }));
+  return { numero: lista.length, importe: round2(lista.reduce((a, c) => a + c.total, 0)), lista };
+}
+
+module.exports = { kardex, reporteVentas, comprasPeriodo, sumarDias, lunesDe };

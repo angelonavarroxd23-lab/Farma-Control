@@ -85,8 +85,8 @@ Usuarios de demostración: ver `README.md`, sección 7 (cambie las contraseñas 
 ## Paso 6. Pruebas en Windows
 
 ```
-npm test                        :: 96 pruebas; con el controlador en memoria se ejecutan 78 y se omiten 18 de SQL Server
-npm run test:sqlserver:local    :: 96 pruebas contra SQL Server en una base APARTE (FarmaControlBD_Pruebas); no toca FarmaControlBD
+npm test                        :: 97 pruebas; con el controlador en memoria se ejecutan 79 y se omiten 18 de SQL Server
+npm run test:sqlserver:local    :: 97 pruebas contra SQL Server en una base APARTE (FarmaControlBD_Pruebas); no toca FarmaControlBD
 npm run db:check                :: verificación estructural de la base de trabajo
 ```
 `test:sqlserver:local` crea o actualiza `FarmaControlBD_Pruebas` (otro nombre con `DB_NAME_PRUEBAS`) y ejecuta allí las pruebas,

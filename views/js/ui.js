@@ -5,6 +5,15 @@ export const fdate = (s) => (s ? String(s).slice(0, 10).split('-').reverse().joi
 export const fdt = (s) => (s ? `${fdate(s)} ${String(s).slice(11, 16)}` : '');
 // «Hoy» según la hora de Perú (America/Lima), aunque el navegador esté configurado en otra zona horaria.
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+// IGV (Perú): los precios de venta incluyen el IGV, por lo que la base imponible se obtiene dividiendo el total entre 1,18.
+// Solo sirve para mostrar el desglose en el ticket y la constancia (la base no guarda subtotales de IGV).
+export const IGV_TASA = 0.18;
+export const desgloseIgv = (total) => {
+  const t = Math.round((Number(total) || 0) * 100) / 100;
+  const base = Math.round((t / (1 + IGV_TASA)) * 100) / 100;
+  return { base, igv: Math.round((t - base) * 100) / 100, total: t };
+};
 export const title = (t, s) => `<h2>${h(t)}</h2><p class="sub">${h(s)}</p>`;
 
 let toastTimer;

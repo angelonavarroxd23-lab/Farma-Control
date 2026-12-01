@@ -95,3 +95,4 @@ MED-04,"alta de medicamento desde la compra: validaciones, duplicado, referencia
 HOR-01,la fecha de Perú se calcula con UTC−5 aunque el proceso esté en otra zona,77.718146,Aprobado,Aprobado
 HOR-02,/api/health informa la hora de Perú,29.079901,Aprobado,Aprobado
 HOR-03,la venta se registra con hora de Perú y el reporte y el resumen la cuentan en la fecha de Perú,155.421136,Aprobado,Aprobado
+REP-08,compras registradas en el periodo de hoy (hora de Perú) con proveedor y documento; un día pasado sin compras no las muestra,10.641,Aprobado (cambio 1-dic),Aprobado (cambio 1-dic)

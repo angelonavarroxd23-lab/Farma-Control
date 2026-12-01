@@ -100,3 +100,10 @@ navegador ya estén en el 1-dic.
   rehacerlo puede desplazarlos. Siguen describiendo la versión 2.3: «Costo de compra unitario» aparece 17 veces en el informe y
   3 en el manual, y ambos dicen que el stock mínimo «se ajusta al editar el lote». La aplicación y esta documentación en Markdown
   ya reflejan la revisión.
+## Cambios posteriores (1-dic-2026): ticket de venta, clientes y reportes
+
+- **Ticket de venta:** buscador de clientes por nombre o documento (filtra el selector; el cliente elegido no cambia al buscar). «+ Nuevo cliente» visible para Administrador y Cajero, los roles que registran ventas.
+- **IGV 18 %:** el ticket y la constancia muestran la base imponible, el IGV y el total con IGV. Supuesto: los precios de venta incluyen IGV, así que base = total ÷ 1,18. Es solo un desglose de visualización; no se guardan subtotales de IGV ni hay comprobante tributario.
+- **Reportes de gestión:** cuentan las compras registradas en el periodo (con proveedor, documento y hora de Perú). Si el periodo llega a hoy, indican hasta qué hora se incluyen las operaciones de hoy.
+- **Reposición y «Lote existente»:** en esta rama ya no existen en la interfaz ni en la API; las capturas que mostraban «Orden de reposición» y «Lote existente» correspondían a la versión 2.1 de `main`. Las tablas `OrdenReposicion` y `DetalleOrdenReposicion` se conservan como historial.
+- **Pruebas:** 97 pruebas (79 de API con el controlador en memoria, +REP-08; 18 de SQL Server, pendientes de ejecutar en CI para este cambio). Recorrido de navegador: 41/41 comprobaciones (`docs/evidencias/recorrido_ui_revision_30nov.txt`).

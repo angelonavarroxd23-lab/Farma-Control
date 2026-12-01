@@ -1,5 +1,5 @@
 import { api, qs } from '../api.js';
-import { h, money, title, fdt, fdate, table, badge, modal, formDialog, toast, today } from '../ui.js';
+import { h, money, title, fdt, fdate, table, badge, modal, formDialog, toast, today, desgloseIgv, IGV_TASA } from '../ui.js';
 
 // CU-06 Generar constancia interna (visualizar e imprimir). No es comprobante tributario.
 export async function openConstancia(id) {
@@ -7,7 +7,7 @@ export async function openConstancia(id) {
   const html = `<div class="receipt"><h4>${h(v.establecimiento)}</h4><div class="c">CONSTANCIA INTERNA DE VENTA</div><div class="c"><b>${h(v.tipo_comprobante)} ${h(v.numero_comprobante)}</b></div><hr>
     <div>Fecha: ${fdt(v.fecha)}</div><div>Cliente: ${h(v.cliente?.nombre_razon_social)}</div><div>${h(v.cliente?.tipo_documento)}: ${h(v.cliente?.numero_documento)}</div><div>Atendió: ${h(v.usuario)}</div>${v.receta ? `<div>Receta: ${h(v.receta.numero_receta)} (${h(v.receta.nombre_prescriptor)})</div>` : ''}<hr>
     <table style="width:100%"><thead><tr><th>Producto / lote</th><th class="r">Cant</th><th class="r">P.U.</th><th class="r">Importe</th></tr></thead><tbody>${v.detalle.map((d) => `<tr><td>${h(d.medicamento)}<br><small>Lote ${h(d.codigo_lote)} · vence ${fdate(d.vencimiento)}</small></td><td class="r">${d.cantidad}</td><td class="r">${Number(d.precio_unitario).toFixed(2)}</td><td class="r">${Number(d.subtotal).toFixed(2)}</td></tr>`).join('')}</tbody></table><hr>
-    <div class="r" style="text-align:right"><b>TOTAL ${money(v.total)}</b></div>
+    <div class="r" style="text-align:right">Op. gravada (sin IGV): ${money(desgloseIgv(v.total).base)}<br>IGV (${Math.round(IGV_TASA * 100)} %): ${money(desgloseIgv(v.total).igv)}<br><b>TOTAL (incluye IGV) ${money(v.total)}</b></div>
     ${v.estado === 'ANULADA' ? `<div class="void">VENTA ANULADA ${fdt(v.fecha_anulacion)}<br>Motivo: ${h(v.motivo_anulacion)}</div>` : ''}<hr><div class="c" style="font-size:11px">${h(v.aviso)}</div></div>`;
   const m = modal({ title: `Constancia ${v.numero_comprobante}`, body: html, footer: '<button class="btn" data-close>Cerrar</button><button class="btn primary" data-print>Imprimir</button>' });
   m.el.querySelector('[data-print]').addEventListener('click', () => {

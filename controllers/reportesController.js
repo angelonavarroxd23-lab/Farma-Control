@@ -2,7 +2,7 @@
 const inv = require('../models/inventario');
 const { toCsv } = require('../lib/http/helpers');
 const { round2 } = require('../models/util');
-const { kardex, reporteVentas } = require('../models/reportes');
+const { kardex, reporteVentas, comprasPeriodo } = require('../models/reportes');
 const { ahoraPeru, fechaPeru, ZONA_HORARIA } = require('../models/fecha');
 
 // Nombre del archivo exportado con el periodo consultado o, si no hay periodo, con la fecha de Perú.
@@ -28,7 +28,8 @@ const listarReportesResumen = async ({ store, query }) => {
   const { ok, anul, detOk, C, enr, ...rest } = await reporteVentas(store, query);
   const [lotes, meds] = await Promise.all([store.list('Lote'), store.list('Medicamento')]);
   const e = inv.enriquecerLotes(lotes, meds);
-  return { ...rest, generado: ahoraPeru(), zona_horaria: ZONA_HORARIA, inventario: { lotes: e.length, unidades_vendibles: e.filter((l) => !l.vencido).reduce((a, l) => a + l.stock_actual, 0),
+  const compras = await comprasPeriodo(store, query);
+  return { ...rest, compras, generado: ahoraPeru(), zona_horaria: ZONA_HORARIA, inventario: { lotes: e.length, unidades_vendibles: e.filter((l) => !l.vencido).reduce((a, l) => a + l.stock_actual, 0),
     unidades_vencidas: e.filter((l) => l.vencido).reduce((a, l) => a + l.stock_actual, 0),
     valor_venta_vendible: round2(e.filter((l) => !l.vencido).reduce((a, l) => a + l.stock_actual * l.precio_venta, 0)) } };
 };

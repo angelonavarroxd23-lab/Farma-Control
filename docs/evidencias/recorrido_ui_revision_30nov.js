@@ -102,6 +102,17 @@ const log = []; const ok = (n, c, x = '') => log.push(`${c ? 'OK   ' : 'FALLO'} 
   await p.locator('[data-qty]').first().fill('2'); await p.locator('[data-add]').first().click(); await p.waitForTimeout(300);
   const carrito = await p.locator('#cart').innerText(); const sc = await p.locator('#cli').boundingBox(), bc = await p.locator('#newCli').boundingBox();
   ok('R5 «+ Nuevo cliente» junto al selector de clientes del ticket', !!bc && Math.abs(bc.y - sc.y) < 40);
+  const totCli = (await api('GET', '/api/clientes', null, cajeroTk)).data.length;
+  await p.fill('#cliQ', String(cli.numero_documento)); await p.waitForTimeout(200);
+  const filtrados = await p.locator('#cli option').allInnerTexts();
+  ok('Buscador de clientes: por documento muestra el cliente y reduce la lista', filtrados.some((t) => t.includes(String(cli.numero_documento))) && filtrados.length < totCli, `${filtrados.length} de ${totCli}`);
+  await p.fill('#cliQ', cli.nombre_razon_social.slice(0, 6)); await p.waitForTimeout(200);
+  ok('Buscador de clientes: por nombre', (await p.locator('#cli option').allInnerTexts()).some((t) => t.includes(cli.nombre_razon_social)));
+  await p.fill('#cliQ', ''); await p.waitForTimeout(200); ok('Buscador vacío: vuelven todos los clientes', (await p.locator('#cli option').count()) === totCli);
+  const num = (t) => parseFloat(String(t).replace(/[^0-9.]/g, ''));
+  const tb = num(await p.locator('#base').innerText()), ti = num(await p.locator('#igv').innerText()), tt = num(await p.locator('#total').innerText());
+  ok('Ticket: IGV 18 % desglosado (base + IGV = total)', Math.abs(tb + ti - tt) < 0.011 && Math.abs(ti - tb * 0.18) < 0.011 && tt > 0, `base ${tb} · IGV ${ti} · total ${tt}`);
+  await shot('5b_ticket_igv_buscador');
   await p.click('#newCli'); await p.waitForSelector('.modal [name=numero_documento]');
   await p.fill('.modal [name=numero_documento]', '123'); await p.fill('.modal [name=nombre_razon_social]', 'X'); await p.click('.modal [data-submit]'); await p.waitForTimeout(300);
   ok('R5 DNI inválido se rechaza en el formulario', /8 dígitos/.test(await p.locator('.modal .formError').innerText()));
@@ -114,6 +125,7 @@ const log = []; const ok = (n, c, x = '') => log.push(`${c ? 'OK   ' : 'FALLO'} 
   ok('R5 el cliente nuevo queda seleccionado y el carrito se conserva', (await p.evaluate(() => document.querySelector('#cli').selectedOptions[0].textContent)).includes(nomC) && (await p.locator('#cart').innerText()) === carrito);
   await shot('07_venta_cliente_seleccionado');
   await p.click('#confirm'); await p.waitForTimeout(1000); ok('R5 la venta se registra para el cliente nuevo', (await p.locator('.receipt').count()) > 0 && new RegExp(nomC).test(await p.locator('.receipt').innerText()));
+  ok('Constancia: IGV desglosado y total que incluye IGV', /IGV \(18 %\)/.test(await p.locator('.receipt').innerText()) && /incluye IGV/.test(await p.locator('.receipt').innerText()));
   await p.locator('#modalRoot [data-close]').first().click().catch(() => {});
 
   // 6: Reportes de gestión en hora de Perú (navegador en Tokio, servidor en UTC)
@@ -124,6 +136,8 @@ const log = []; const ok = (n, c, x = '') => log.push(`${c ? 'OK   ' : 'FALLO'} 
   ok('R6 fecha de generación del reporte en hora de Perú', gen.includes(`Generado el ${d}/${mo}/${y}`) && /hora de Perú/.test(gen), gen);
   ok('R6 la venta de las 23:30 figura en el día de Perú (no en el día siguiente)', new RegExp(ddmm).test(await p.locator('.chart').innerText()) && !new RegExp(`Sem\\.|\\b0?1/12`).test(await p.locator('.chart').innerText()));
   ok('R6 comparación con el periodo anterior visible', (await p.locator('#comparacion').count()) === 1 && /Periodo anterior/.test(await p.locator('#comparacion').innerText()));
+  ok('Reportes: el periodo que llega a hoy indica la hora de corte (hora de Perú)', /Incluye hoy: operaciones registradas hasta las \d{2}:\d{2} \(hora de Perú\)/.test(await p.locator('#gen').innerText()));
+  ok('Reportes: la compra registrada hoy aparece en «Compras registradas en el periodo»', (await p.locator('#compras').innerText()).includes('FAC-REV-' + stamp) && /Compras registradas/.test(await p.locator('#out .stat').nth(4).innerText()));
   await shot('08_reportes_dia'); await p.screenshot({ path: path.join(OUT, '08b_reportes_comparacion.png'), fullPage: true });
   await p.selectOption('#ag', 'semana'); await p.waitForTimeout(600);
   ok('R6 agrupación por semana', /Ventas por semana/.test(await p.locator('#chartTitle').innerText()) && /Sem\./.test(await p.locator('.chart').innerText()));
