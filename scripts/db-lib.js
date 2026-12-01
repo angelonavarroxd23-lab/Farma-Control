@@ -8,8 +8,12 @@ async function conectar(database) {
   const c = { ...config.db, database: database || config.db.database };
   const win = c.auth === 'windows';
   const sql = win ? require('mssql/msnodesqlv8') : require('mssql');
-  const pool = await new sql.ConnectionPool({ ...MssqlStore.poolConfig(c), pool: { max: 1, min: 1 }, requestTimeout: 120000 }).connect();
-  return { sql, pool };
+  try {
+    const pool = await new sql.ConnectionPool({ ...MssqlStore.poolConfig(c), pool: { max: 1, min: 1 }, requestTimeout: 120000 }).connect();
+    return { sql, pool };
+  } catch (e) {
+    throw new Error(`No se pudo conectar a SQL Server (${c.server}, base ${c.database}, auth ${c.auth}): ${await MssqlStore.motivoConexion(e, c)}.`);
+  }
 }
 
 // Lee un script .sql y lo separa en lotes por "GO". Si DB_NAME no es FarmaControlBD (por ejemplo, la base de

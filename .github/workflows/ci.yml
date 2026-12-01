@@ -133,6 +133,10 @@ jobs:
           "disponible=$ok" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           if ($ok -ne 'si') { Write-Host "::notice::LocalDB no está disponible en este runner: los scripts .bat se prueban con el controlador en memoria." }
 
+      - name: (LocalDB) diagnóstico de conexión con sqlcmd (versión del motor)
+        if: steps.localdb.outputs.disponible == 'si'
+        shell: cmd
+        run: sqlcmd -S "(localdb)\MSSQLLocalDB" -E -C -Q "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('ProductVersion') AS varchar(20)) AS version, CAST(SERVERPROPERTY('Edition') AS varchar(60)) AS edicion" || echo sqlcmd no disponible o sin conexion
       - name: (LocalDB) crear .env y configurar la base con configurar-farmacontrol.bat
         if: steps.localdb.outputs.disponible == 'si'
         shell: cmd
@@ -140,7 +144,7 @@ jobs:
           node scripts\crear-env.js --auth windows --servidor "(localdb)\MSSQLLocalDB" --puerto-web 3100 || exit /b 1
           findstr /B /C:"DB_AUTH=" /C:"DB_SERVER=" /C:"DB_ODBC_DRIVER=" /C:"DB_ENCRYPT=" .env
           call configurar-farmacontrol.bat /nopausa || exit /b 1
-      - name: (LocalDB) 92 pruebas en la base de pruebas aislada
+      - name: (LocalDB) 96 pruebas en la base de pruebas aislada
         if: steps.localdb.outputs.disponible == 'si'
         shell: cmd
         run: call npm run test:sqlserver:local

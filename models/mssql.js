@@ -44,6 +44,13 @@ async function detalleOdbc(cs) {
 class MssqlStore {
   constructor(cfg) { this.kind = 'mssql'; this.cfg = cfg; this.sql = null; this.pool = null; }
 
+  // Motivo legible de un error de conexión (lo usan la API y los scripts db:setup, db:check y db:reset).
+  static async motivoConexion(e, c) {
+    let motivo = e && e.message;
+    if (c.auth === 'windows' && (!motivo || motivo === '[object Object]')) motivo = (await detalleOdbc(MssqlStore.poolConfig(c).connectionString)) || 'error de ODBC sin detalle';
+    return String(motivo).replace(/\.\s*$/, '');
+  }
+
   // Construye la configuración del pool según DB_AUTH. No hay conmutación silenciosa: si la conexión falla,
   // se lanza un error con el motivo y el servidor no arranca.
   static poolConfig(c) {
@@ -68,9 +75,7 @@ class MssqlStore {
     try {
       this.pool = await new sql.ConnectionPool(MssqlStore.poolConfig(this.cfg)).connect();
     } catch (e) {
-      let motivo = e.message;
-      if (win && (!motivo || motivo === '[object Object]')) motivo = (await detalleOdbc(MssqlStore.poolConfig(this.cfg).connectionString)) || 'error de ODBC sin detalle';
-      motivo = String(motivo).replace(/\.\s*$/, '');
+      const motivo = await MssqlStore.motivoConexion(e, this.cfg);
       throw new Error(`No se pudo conectar a SQL Server (${this.cfg.server}, base ${this.cfg.database}, auth ${this.cfg.auth}): ${motivo}. ` +
         'El sistema NO cambia a otro almacenamiento. Revise .env, que el servicio MSSQLSERVER esté iniciado y que haya ejecutado "npm run db:setup".');
     }
