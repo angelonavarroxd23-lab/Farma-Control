@@ -186,3 +186,4 @@ jobs:
           findstr /L /C:"No se pudo conectar a SQL Server" logs\servidor.log || exit /b 1
           findstr /L /C:"[object Object]" logs\servidor.log && (echo El motivo no se muestra & exit /b 1)
           echo El servidor no arranca y el registro muestra el motivo real.
+          exit /b 0

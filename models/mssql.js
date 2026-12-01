@@ -77,7 +77,7 @@ class MssqlStore {
     } catch (e) {
       const motivo = await MssqlStore.motivoConexion(e, this.cfg);
       throw new Error(`No se pudo conectar a SQL Server (${this.cfg.server}, base ${this.cfg.database}, auth ${this.cfg.auth}): ${motivo}. ` +
-        'El sistema NO cambia a otro almacenamiento. Revise .env, que el servicio MSSQLSERVER esté iniciado y que haya ejecutado "npm run db:setup".');
+        'El sistema NO cambia a otro almacenamiento. Revise .env, que SQL Server esté en ejecución (servicio MSSQLSERVER, otra instancia o LocalDB) y que haya ejecutado "npm run db:setup".');
     }
     return this;
   }
